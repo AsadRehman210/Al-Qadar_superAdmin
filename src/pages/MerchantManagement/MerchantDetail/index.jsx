@@ -1,0 +1,492 @@
+﻿import { useEffect, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { useNavigate, useParams, Link } from "react-router";
+import { useTranslation } from "react-i18next";
+import { TabGroup, TabList, Tab, TabPanels, TabPanel } from "@headlessui/react";
+import {
+  FiArrowLeft, FiArrowRight, FiEdit2, FiPower,
+  FiUser, FiCreditCard, FiSettings,
+  FiAlertCircle, FiClock, FiCheckCircle, FiPlus, FiX,
+  FiLink, FiExternalLink, FiLock, FiUnlock,
+} from "react-icons/fi";
+import { toast } from "react-toastify";
+import Button from "components/Button";
+import SelectDropdown from "components/SelectDropdown";
+import { billingPaymentMethodOptions } from "global/constant";
+import {
+  showCurrentMerchant,
+  showMerchantLoading,
+  fetchMerchantById,
+  activateMerchantErp,
+  deactivateMerchantErp,
+  unlockMerchantErp,
+  recordMerchantPayment,
+  fetchMerchantPaymentHistory,
+  showMerchantPaymentHistory,
+  clearMerchantPaymentHistory,
+} from "store/slices/merchantSlice";
+
+const formatTs = (iso) => {
+  if (!iso) return "—";
+  try {
+    return new Date(iso).toLocaleString();
+  } catch {
+    return iso;
+  }
+};
+
+const statusColor = (s) => {
+  if (s === "active") return "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300";
+  if (s === "inactive") return "bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-white/50";
+  return "bg-slate-100 text-slate-600";
+};
+
+const InfoRow = ({ label, value }) => (
+  <div className="flex flex-col sm:flex-row sm:items-center gap-1 py-3 border-b border-slate-100 dark:border-white/10 last:border-0">
+    <span className="text-sm text-slate-500 dark:text-white/50 sm:w-44 shrink-0">{label}</span>
+    <span className="text-sm font-medium text-slate-900 dark:text-white">{value || "—"}</span>
+  </div>
+);
+
+const DEFAULT_THEME_COLOR = "#3643AB";
+
+const ThemeColorRow = ({ label, color, defaultLabel }) => {
+  const display = color || DEFAULT_THEME_COLOR;
+  return (
+    <div className="flex flex-col sm:flex-row sm:items-center gap-1 py-3 border-b border-slate-100 dark:border-white/10 last:border-0">
+      <span className="text-sm text-slate-500 dark:text-white/50 sm:w-44 shrink-0">{label}</span>
+      <span className="flex items-center gap-2 text-sm font-medium text-slate-900 dark:text-white">
+        <span
+          className="inline-block w-6 h-6 rounded-md border border-slate-200 dark:border-white/20 shrink-0"
+          style={{ backgroundColor: display }}
+        />
+        <span>{color || defaultLabel}</span>
+      </span>
+    </div>
+  );
+};
+
+const SummaryCard = ({ label, value, color = "teal" }) => {
+  const colors = {
+    teal: "bg-teal-50 dark:bg-teal-500/10 border-teal-200 dark:border-teal-500/20 text-teal-700 dark:text-teal-300",
+    blue: "bg-blue-50 dark:bg-blue-500/10 border-blue-200 dark:border-blue-500/20 text-blue-700 dark:text-blue-300",
+  };
+  return (
+    <div className={`rounded-2xl border p-4 ${colors[color]}`}>
+      <p className="text-xs mb-1 opacity-70">{label}</p>
+      <p className="text-xl font-bold">{value}</p>
+    </div>
+  );
+};
+
+const addMonths = (dateStr, months) => {
+  const d = new Date(dateStr);
+  d.setMonth(d.getMonth() + months);
+  return d.toISOString().split("T")[0];
+};
+
+const RecordPaymentForm = ({ merchant, onClose }) => {
+  const { t } = useTranslation("merchant");
+  const dispatch = useDispatch();
+  const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
+  const [expiryDate, setExpiryDate] = useState(() => addMonths(new Date().toISOString().split("T")[0], 1));
+  const [expiryTouched, setExpiryTouched] = useState(false);
+  const [amount, setAmount] = useState(0);
+  const [selMethod, setSelMethod] = useState(billingPaymentMethodOptions[0]);
+  const [ref, setRef] = useState("");
+  const [notes, setNotes] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleDateChange = (v) => {
+    setDate(v);
+    if (!expiryTouched) setExpiryDate(addMonths(v, 1));
+  };
+
+  const handleExpiryChange = (v) => {
+    setExpiryDate(v);
+    setExpiryTouched(true);
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setSubmitting(true);
+    try {
+      await dispatch(recordMerchantPayment({
+        id: merchant.id,
+        data: { amount: Number(amount), method: selMethod?.id, reference: ref, notes, date, expiryDate },
+      })).unwrap();
+      dispatch(fetchMerchantPaymentHistory(merchant.id));
+      dispatch(fetchMerchantById(merchant.id));
+      toast.success(t("payment_recorded"));
+      onClose();
+    } catch (err) {
+      toast.error(err || t("save_failed", { defaultValue: "Something went wrong." }));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const inputCls = "w-full h-[40px] px-3 rounded-lg border border-slate-200 dark:border-white/20 bg-white dark:bg-white/10 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 text-slate-900 dark:text-white";
+
+  return (
+    <div className="bg-teal-50 dark:bg-teal-500/10 border border-teal-200 dark:border-teal-500/20 rounded-2xl p-6 mb-6">
+      <div className="flex items-center justify-between mb-4">
+        <h4 className="font-semibold text-slate-900 dark:text-white">{t("record_payment_title")}</h4>
+        <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-600"><FiX size={18} /></button>
+      </div>
+      <form onSubmit={handleSubmit} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div>
+          <label className="text-xs font-medium text-slate-600 dark:text-white/60 mb-1 block">{t("date")} *</label>
+          <input type="date" value={date} onChange={(e) => handleDateChange(e.target.value)} className={inputCls} required />
+        </div>
+        <div>
+          <label className="text-xs font-medium text-slate-600 dark:text-white/60 mb-1 block">{t("expiry_date", { defaultValue: "Expiry Date" })} *</label>
+          <input type="date" value={expiryDate} onChange={(e) => handleExpiryChange(e.target.value)} className={inputCls} required />
+        </div>
+        <div>
+          <label className="text-xs font-medium text-slate-600 dark:text-white/60 mb-1 block">{t("amount")} ({merchant.currency || "SAR"}) *</label>
+          <input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} className={inputCls} required min={1} />
+        </div>
+        <div>
+          <label className="text-xs font-medium text-slate-600 dark:text-white/60 mb-1 block">{t("method")} *</label>
+          <SelectDropdown data={billingPaymentMethodOptions} selected={selMethod} setSelected={setSelMethod} hideClear classes="!h-[40px] !rounded-lg" />
+        </div>
+        <div>
+          <label className="text-xs font-medium text-slate-600 dark:text-white/60 mb-1 block">{t("reference")}</label>
+          <input type="text" value={ref} onChange={(e) => setRef(e.target.value)} className={inputCls} placeholder="TXN-XXXXXX" />
+        </div>
+        <div className="sm:col-span-2">
+          <label className="text-xs font-medium text-slate-600 dark:text-white/60 mb-1 block">{t("notes")}</label>
+          <input type="text" value={notes} onChange={(e) => setNotes(e.target.value)} className={inputCls} placeholder="Optional notes..." />
+        </div>
+        <div className="flex items-end gap-2">
+          <button type="submit" disabled={submitting} className="h-10 px-5 rounded-lg bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white text-sm font-medium transition-colors">{t("record_payment")}</button>
+          <button type="button" onClick={onClose} className="h-10 px-4 rounded-lg bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-white text-sm font-medium">{t("cancel", { ns: "translation" })}</button>
+        </div>
+      </form>
+    </div>
+  );
+};
+
+const MerchantDetail = () => {
+  const { t, i18n } = useTranslation("merchant");
+  const navigate    = useNavigate();
+  const dispatch    = useDispatch();
+  const { id }      = useParams();
+  const isRTL       = i18n.language === "ar";
+
+  const merchant = useSelector(showCurrentMerchant);
+  const loading = useSelector(showMerchantLoading);
+  const payments = useSelector(showMerchantPaymentHistory);
+
+  const [showRecordForm, setShowRecordForm] = useState(false);
+  const [toggling, setToggling] = useState(false);
+  const [unlocking, setUnlocking] = useState(false);
+
+  useEffect(() => {
+    dispatch(fetchMerchantById(id));
+    return () => dispatch(clearMerchantPaymentHistory());
+  }, [dispatch, id]);
+
+  useEffect(() => {
+    if (merchant?.id === id) dispatch(fetchMerchantPaymentHistory(id));
+  }, [dispatch, id, merchant?.id]);
+
+  const handleToggleStatus = async () => {
+    setToggling(true);
+    try {
+      if (merchant.status === "active") {
+        await dispatch(deactivateMerchantErp(id)).unwrap();
+        toast.success(t("deactivate_success"));
+      } else {
+        await dispatch(activateMerchantErp(id)).unwrap();
+        toast.success(t("activate_success"));
+      }
+    } catch (err) {
+      toast.error(err || t("save_failed", { defaultValue: "Something went wrong." }));
+    } finally {
+      setToggling(false);
+    }
+  };
+
+  const handleUnlock = async () => {
+    setUnlocking(true);
+    try {
+      await dispatch(unlockMerchantErp(id)).unwrap();
+      toast.success(t("account_unlocked", { defaultValue: "Account unlocked successfully." }));
+    } catch (err) {
+      toast.error(err || t("save_failed", { defaultValue: "Something went wrong." }));
+    } finally {
+      setUnlocking(false);
+    }
+  };
+
+  if (!merchant || merchant.id !== id) {
+    if (loading) {
+      return <div className="flex items-center justify-center min-h-[40vh] text-slate-400">{t("loading", { ns: "translation", defaultValue: "Loading..." })}</div>;
+    }
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[40vh] gap-4">
+        <FiAlertCircle size={48} className="text-red-400" />
+        <p className="text-lg font-medium text-slate-600 dark:text-white/60">{t("not_found")}</p>
+        <Button type="button" title="Back" onClick={() => navigate("/merchant-management")} btn="primary" />
+      </div>
+    );
+  }
+
+  const totalPaid = merchant.paidAmount || 0;
+
+  const tabCls = ({ selected }) =>
+    `px-4 py-2.5 text-sm font-medium rounded-xl transition-all outline-none flex items-center gap-2 ${
+      selected
+        ? "bg-[var(--color-teal-500)] text-white shadow-sm"
+        : "text-slate-600 dark:text-white/60 hover:bg-slate-100 dark:hover:bg-white/10"
+    }`;
+
+  return (
+    <div className="relative min-h-[60vh]">
+      {/* Header */}
+      <div className="mb-6 flex flex-wrap items-start gap-4 dark:text-white">
+        <Button
+          type="button"
+          onClick={() => navigate("/merchant-management")}
+          icon={isRTL ? FiArrowRight : FiArrowLeft}
+          className="!h-11 !w-11 !min-w-11 !p-0 !rounded-md shrink-0 bg-white border border-slate-200 text-slate-700 dark:bg-white/10 dark:border-white/20 dark:text-white/90 mt-1"
+          iconClass="!text-lg"
+        />
+        <div className="flex-1 min-w-0">
+          <div className="flex flex-wrap items-center gap-3 mb-1">
+            <h1 className="text-3xl font-bold tracking-tight">{merchant.name}</h1>
+            <span className={`text-xs px-2.5 py-1 rounded-full font-medium capitalize ${statusColor(merchant.status)}`}>{merchant.status}</span>
+            {merchant.isLocked && (
+              <span className="text-xs px-2.5 py-1 rounded-full font-medium bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-300 flex items-center gap-1">
+                <FiLock size={11} />{t("locked", { defaultValue: "Locked" })}
+              </span>
+            )}
+          </div>
+          <p className="text-slate-500 dark:text-white/50 text-sm">{merchant.code} · {merchant.businessCategory || "—"} · {merchant.email}</p>
+        </div>
+        <div className="flex gap-2">
+          <Button
+            type="button"
+            title={merchant.status === "active" ? t("deactivate") : t("activate")}
+            icon={FiPower}
+            onClick={handleToggleStatus}
+            loading={toggling}
+            disabled={toggling}
+            className={`!rounded-md !border ${merchant.status === "active" ? "!bg-white dark:!bg-white/10 !text-red-600 dark:!text-red-400 !border-red-200 dark:!border-red-500/30" : "!bg-white dark:!bg-white/10 !text-emerald-600 dark:!text-emerald-400 !border-emerald-200 dark:!border-emerald-500/30"}`}
+          />
+          <Button
+            type="button"
+            title={t("edit_merchant")}
+            icon={FiEdit2}
+            onClick={() => navigate(`/merchant-management/edit/${id}`)}
+            btn="primary"
+            className="!rounded-md !bg-[var(--color-teal-500)] hover:!bg-[var(--color-teal-600)] !border-0"
+          />
+        </div>
+      </div>
+
+      {/* Tabs */}
+      <TabGroup>
+        <TabList className="flex flex-wrap gap-1 p-1.5 bg-white dark:bg-white/10 rounded-2xl border border-slate-200 dark:border-white/20 mb-6">
+          <Tab className={tabCls}><FiUser size={14} />{t("tab_overview")}</Tab>
+          <Tab className={tabCls}><FiCreditCard size={14} />{t("tab_payments")}</Tab>
+          <Tab className={tabCls}><FiSettings size={14} />{t("tab_account")}</Tab>
+        </TabList>
+
+        <TabPanels>
+          {/* ── TAB 1: Overview ── */}
+          <TabPanel>
+            <div className="grid grid-cols-2 md:grid-cols-2 gap-4 mb-6">
+              <SummaryCard label={t("total_paid")} value={`${totalPaid.toLocaleString()} ${merchant.currency || "SAR"}`} color="teal" />
+              <SummaryCard label={t("payment_expiry")} value={merchant.portalExpiryDate ? String(merchant.portalExpiryDate).slice(0, 10) : "—"} color="blue" />
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              <div className="bg-white dark:bg-white/10 rounded-2xl border border-slate-200 dark:border-white/20 p-6">
+                <h3 className="text-base font-semibold text-slate-900 dark:text-white mb-4">{t("basic_info")}</h3>
+                <InfoRow label={t("code")} value={merchant.code} />
+                <InfoRow label={t("name")} value={merchant.name} />
+                <InfoRow label={t("email")} value={merchant.email} />
+                <InfoRow label={t("phone")} value={merchant.phone} />
+                <InfoRow label={t("category")} value={merchant.businessCategory} />
+                <InfoRow label={t("currency")} value={merchant.currency} />
+                <ThemeColorRow
+                  label={t("theme_color", { defaultValue: "Theme color" })}
+                  color={merchant.themeColor}
+                  defaultLabel={`${DEFAULT_THEME_COLOR} (${t("use_default", { defaultValue: "Use default" })})`}
+                />
+                <InfoRow label={t("country")} value={merchant.country} />
+                <InfoRow label={t("city")} value={merchant.city} />
+                <InfoRow label={t("address")} value={merchant.address} />
+                <InfoRow label={t("tax_number")} value={merchant.taxNumber} />
+                {merchant.website && <InfoRow label={t("website")} value={merchant.website} />}
+              </div>
+
+              <div className="space-y-5">
+                {/* Linked Admin */}
+                <div className="bg-white dark:bg-white/10 rounded-2xl border border-slate-200 dark:border-white/20 p-6">
+                  <h3 className="text-base font-semibold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
+                    <FiLink size={15} className="text-blue-500" />{t("linked_admin_view")}
+                  </h3>
+                  {merchant.adminId ? (
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <p className="font-medium text-slate-900 dark:text-white">{merchant.adminName || merchant.adminId}</p>
+                      </div>
+                      <Link
+                        to={`/admin-management/detail/${merchant.adminId}`}
+                        className="flex items-center gap-1.5 text-sm text-teal-600 dark:text-teal-400 hover:underline font-medium shrink-0"
+                      >
+                        <FiExternalLink size={13} />{t("view_admin")}
+                      </Link>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-3 p-3 bg-amber-50 dark:bg-amber-500/10 rounded-xl">
+                      <FiAlertCircle className="text-amber-500 shrink-0" size={18} />
+                      <p className="text-sm text-amber-700 dark:text-amber-300">{t("no_admin_hint")}</p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Payment status */}
+                <div className="bg-white dark:bg-white/10 rounded-2xl border border-slate-200 dark:border-white/20 p-6">
+                  <h3 className="text-base font-semibold text-slate-900 dark:text-white mb-4">{t("payment_status")}</h3>
+                  <InfoRow
+                    label={t("payment_expiry")}
+                    value={merchant.portalExpiryDate ? String(merchant.portalExpiryDate).slice(0, 10) : "—"}
+                  />
+                  <InfoRow label={t("last_payment")} value={merchant.lastPaymentDate ? String(merchant.lastPaymentDate).slice(0, 10) : "—"} />
+                  <InfoRow label={t("created_at")} value={formatTs(merchant.createdAt)} />
+                  <InfoRow label={t("last_login")} value={merchant.last_login ? String(merchant.last_login).slice(0, 10) : "—"} />
+                </div>
+              </div>
+            </div>
+          </TabPanel>
+
+          {/* ── TAB 2: Payments ── */}
+          <TabPanel>
+            <div className="grid grid-cols-2 md:grid-cols-2 gap-4 mb-6">
+              <SummaryCard label={t("total_paid")} value={`${totalPaid.toLocaleString()} ${merchant.currency || "SAR"}`} color="teal" />
+              <SummaryCard label={t("payment_expiry")} value={merchant.portalExpiryDate ? String(merchant.portalExpiryDate).slice(0, 10) : "—"} color="blue" />
+            </div>
+
+            {!showRecordForm ? (
+              <div className="flex justify-end mb-4">
+                <button
+                  type="button"
+                  onClick={() => setShowRecordForm(true)}
+                  className="flex items-center gap-2 h-9 px-4 rounded-xl bg-[var(--color-teal-500)] hover:bg-[var(--color-teal-600)] text-white text-sm font-medium transition-colors"
+                >
+                  <FiPlus size={14} />{t("record_payment")}
+                </button>
+              </div>
+            ) : (
+              <RecordPaymentForm merchant={merchant} onClose={() => setShowRecordForm(false)} />
+            )}
+
+            <div className="bg-white dark:bg-white/10 rounded-2xl border border-slate-200 dark:border-white/20 mb-5">
+              <div className="px-6 py-4 border-b border-slate-100 dark:border-white/10">
+                <h3 className="font-semibold text-slate-900 dark:text-white">{t("received_payments")}</h3>
+              </div>
+              {payments.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-12 gap-2 text-slate-400">
+                  <FiCreditCard size={32} />
+                  <p className="text-sm">No payments recorded yet</p>
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="text-left text-xs font-medium text-slate-500 dark:text-white/40 border-b border-slate-100 dark:border-white/10">
+                        <th className="px-6 py-3">{t("date")}</th>
+                        <th className="px-4 py-3">{t("expiry_date", { defaultValue: "Expiry Date" })}</th>
+                        <th className="px-4 py-3">{t("amount")}</th>
+                        <th className="px-4 py-3">{t("method")}</th>
+                        <th className="px-4 py-3">{t("reference")}</th>
+                        <th className="px-4 py-3">{t("notes")}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {payments.map((p) => (
+                        <tr key={p.id} className="border-b border-slate-50 dark:border-white/5 hover:bg-slate-50 dark:hover:bg-white/5">
+                          <td className="px-6 py-3 text-slate-600 dark:text-white/70">{p.periodStart ? String(p.periodStart).slice(0, 10) : "—"}</td>
+                          <td className="px-4 py-3 text-slate-600 dark:text-white/70">{p.periodEnd ? String(p.periodEnd).slice(0, 10) : "—"}</td>
+                          <td className="px-4 py-3 font-semibold text-slate-900 dark:text-white">{p.amount?.toLocaleString()} {merchant.currency || "SAR"}</td>
+                          <td className="px-4 py-3 text-slate-600 dark:text-white/70">{p.method || "—"}</td>
+                          <td className="px-4 py-3 font-mono text-xs text-slate-400">{p.reference || "—"}</td>
+                          <td className="px-4 py-3 text-slate-400 text-xs">{p.notes || "—"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </TabPanel>
+
+          {/* ── TAB 3: Account ── */}
+          <TabPanel>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              <div className="bg-white dark:bg-white/10 rounded-2xl border border-slate-200 dark:border-white/20 p-6">
+                <h3 className="text-base font-semibold text-slate-900 dark:text-white mb-4">{t("account_info")}</h3>
+                <InfoRow label="Username" value={merchant.email} />
+                <InfoRow label={t("status")} value={merchant.status} />
+                <InfoRow label={t("created_at")} value={formatTs(merchant.createdAt)} />
+                <InfoRow label={t("last_login")} value={merchant.last_login ? String(merchant.last_login).slice(0, 10) : "—"} />
+                <p className="text-xs text-slate-400 mt-4 p-3 bg-slate-50 dark:bg-white/5 rounded-lg">{t("username_hint")}</p>
+                {merchant.isLocked && (
+                  <div className="mt-4 p-4 rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20">
+                    <p className="text-sm text-red-700 dark:text-red-300 mb-3 flex items-center gap-2">
+                      <FiLock size={14} />
+                      {t("locked_hint", { defaultValue: "This account is locked after 3 failed login attempts." })}
+                    </p>
+                    <Button
+                      type="button"
+                      title={t("unlock_account", { defaultValue: "Unlock Account" })}
+                      icon={FiUnlock}
+                      onClick={handleUnlock}
+                      loading={unlocking}
+                      disabled={unlocking}
+                      className="!w-auto !rounded-md !bg-red-600 hover:!bg-red-700 !border-0 !text-white"
+                    />
+                  </div>
+                )}
+              </div>
+              <div className="bg-white dark:bg-white/10 rounded-2xl border border-slate-200 dark:border-white/20 p-6">
+                <h3 className="text-base font-semibold text-slate-900 dark:text-white mb-4">{t("credentials", { ns: "admin" })}</h3>
+                <div className="space-y-3">
+                  <div className="flex items-center gap-3 p-3 bg-slate-50 dark:bg-white/5 rounded-xl">
+                    <FiCheckCircle className="text-emerald-500 shrink-0" size={18} />
+                    <div>
+                      <p className="text-sm font-medium text-slate-900 dark:text-white">Email</p>
+                      <p className="text-xs text-slate-400">{merchant.email}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3 p-3 bg-slate-50 dark:bg-white/5 rounded-xl">
+                    <FiClock className="text-amber-500 shrink-0" size={18} />
+                    <div>
+                      <p className="text-sm font-medium text-slate-900 dark:text-white">Password</p>
+                      <p className="text-xs text-slate-400">Last updated: {merchant.updatedAt ? String(merchant.updatedAt).slice(0, 10) : "—"}</p>
+                    </div>
+                  </div>
+                </div>
+                <div className="mt-5 pt-5 border-t border-slate-100 dark:border-white/10">
+                  <Button
+                    type="button"
+                    title={t("change_password", { ns: "admin" })}
+                    onClick={() => navigate(`/merchant-management/edit/${id}`)}
+                    className="!rounded-md !bg-slate-100 dark:!bg-white/10 !text-slate-700 dark:!text-white !border-slate-200 dark:!border-white/20 text-sm"
+                  />
+                </div>
+              </div>
+            </div>
+          </TabPanel>
+        </TabPanels>
+      </TabGroup>
+    </div>
+  );
+};
+
+export default MerchantDetail;

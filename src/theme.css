@@ -1,0 +1,28 @@
+@theme {
+  --font-family-inter: "Inter", Inter Fallback;
+
+  --color-mutedForeground: #64748b;
+  --color-linkText: #020817;
+  --color-btnPrimary: #3643ab;
+  --color-btnText: #faf8fc;
+  --color-active: #22c55e;
+  --color-warning: #fdc212;
+
+  --color-teal-500: #3643ab;
+  --color-teal-600: #2c378c;
+  --color-teal-700: #252e74;
+}
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+.border,
+.border-r,
+.border-l,
+.border-t,
+.border-b {
+  border-color: #e2e8f0;
+}
+
+body {
+  font-family: var(--font-family-inter);
+}

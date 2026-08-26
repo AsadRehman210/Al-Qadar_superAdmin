@@ -1,0 +1,557 @@
+﻿import { useCallback, useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
+import { useDispatch, useSelector } from "react-redux";
+import { useTranslation } from "react-i18next";
+import { useNavigate, useParams } from "react-router";
+import { FiArrowLeft, FiArrowRight } from "react-icons/fi";
+import { toast } from "react-toastify";
+import Button from "components/Button";
+import FormInput from "components/FormInput";
+import SelectDropdown from "components/SelectDropdown";
+import PhoneNumberInput from "components/PhoneNumberInput";
+import PaginatedSelectBox from "components/PaginatedSelectBox";
+import { erpGet, buildQuery } from "api/erpClient";
+import { erpUrls } from "global/config";
+import { activeInactiveOptions } from "global/constant";
+import {
+  createMerchantErp,
+  updateMerchantErp,
+  activateMerchantErp,
+  deactivateMerchantErp,
+  linkAdminErp,
+  unlinkAdminErp,
+  fetchMerchantById,
+  showCurrentMerchant,
+} from "store/slices/merchantSlice";
+
+const BUSINESS_CATEGORIES = [
+  { id: "Retail", title: "Retail" },
+  { id: "F&B", title: "Food & Beverage" },
+  { id: "E-Commerce", title: "E-Commerce" },
+  { id: "Healthcare", title: "Healthcare" },
+  { id: "Travel", title: "Travel" },
+  { id: "Education", title: "Education" },
+  { id: "Real Estate", title: "Real Estate" },
+  { id: "Technology", title: "Technology" },
+  { id: "Other", title: "Other" },
+];
+
+const AddMerchant = () => {
+  const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
+  const { id } = useParams();
+  const isRTL = i18n.language === "ar";
+  const isEdit = Boolean(id);
+
+  const existing = useSelector(showCurrentMerchant);
+
+  useEffect(() => {
+    if (isEdit) dispatch(fetchMerchantById(id));
+  }, [dispatch, isEdit, id]);
+
+  const [selStatus, setSelStatus] = useState(activeInactiveOptions[0]);
+  const [selCategory, setSelCategory] = useState(BUSINESS_CATEGORIES[0]);
+  const [showChangePw, setShowChangePw] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  // Set at creation, then only ever moved forward via Record Payment —
+  // locked (disabled) in this form once editing, same as Currency.
+  const [portalExpiry, setPortalExpiry] = useState("");
+  // Left empty, this Merchant's portal falls back to its parent Admin's
+  // color (or the platform default) — only set via this form at creation,
+  // never editable by the Merchant themselves.
+  const [themeColor, setThemeColor] = useState("");
+  const DEFAULT_THEME_COLOR = "#3643AB";
+
+  // Linked Admin, backed by the /admin endpoint via PaginatedSelectBox — no
+  // admin pre-selected on Add (a merchant is "Superadmin's own" by default,
+  // not silently assigned to whichever admin happened to load first).
+  const [selAdminId, setSelAdminId] = useState(null);
+  const [selAdminLabel, setSelAdminLabel] = useState(null);
+
+  const handleAdminChange = (opt) => {
+    setSelAdminId(opt?.value ?? null);
+    setSelAdminLabel(opt?.label ?? null);
+  };
+
+  const loadAdminOptions = useCallback(async ({ page, size, search }) => {
+    const query = buildQuery({ page, limit: size, search });
+    const res = await erpGet(`${erpUrls.admins}?${query}`);
+    if (!res?.success) return { options: [], hasNextPage: false };
+    return {
+      options: (res.result || []).map((a) => ({ value: a.id, label: `${a.code} — ${a.name}` })),
+      hasNextPage: page < (res.total_pages || 0),
+    };
+  }, []);
+
+  const [currencyId, setCurrencyId] = useState(null);
+  const [currencyLabel, setCurrencyLabel] = useState(null);
+
+  const handleCurrencyChange = (opt) => {
+    setCurrencyId(opt?.value ?? null);
+    setCurrencyLabel(opt?.label ?? null);
+  };
+
+  const loadCurrencyOptions = useCallback(async ({ page, size, search }) => {
+    const query = buildQuery({ page, limit: size, search });
+    const res = await erpGet(`${erpUrls.currencies}?${query}`);
+    if (!res?.success) return { options: [], hasNextPage: false };
+    return {
+      options: (res.result || []).map((c) => ({ value: c.id, label: `${c.id} — ${c.name}` })),
+      hasNextPage: page < (res.total_pages || 0),
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!existing?.currency) return;
+    let cancelled = false;
+    const query = buildQuery({ search: existing.currency, limit: 5 });
+    erpGet(`${erpUrls.currencies}?${query}`).then((res) => {
+      if (cancelled || !res?.success) return;
+      const match = (res.result || []).find((c) => c.id === existing.currency);
+      setCurrencyId(existing.currency);
+      setCurrencyLabel(match ? `${match.id} — ${match.name}` : existing.currency);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [existing]);
+
+  // Country -> City, both backed by the /geo endpoints via PaginatedSelectBox.
+  const [countryId, setCountryId] = useState(null);
+  const [countryLabel, setCountryLabel] = useState(null);
+  const [cityId, setCityId] = useState(null);
+  const [cityLabel, setCityLabel] = useState(null);
+
+  const handleCountryChange = (opt) => {
+    setCountryId(opt?.value ?? null);
+    setCountryLabel(opt?.label ?? null);
+    setValue("country", opt?.label || "");
+    setCityId(null);
+    setCityLabel(null);
+    setValue("city", "");
+  };
+
+  const handleCityChange = (opt) => {
+    setCityId(opt?.value ?? null);
+    setCityLabel(opt?.label ?? null);
+    setValue("city", opt?.label || "");
+  };
+
+  const loadCountryOptions = useCallback(async ({ page, size, search }) => {
+    const query = buildQuery({ page, limit: size, search });
+    const res = await erpGet(`${erpUrls.countries}?${query}`);
+    if (!res?.success) return { options: [], hasNextPage: false };
+    return {
+      options: (res.result || []).map((c) => ({ value: c.id, label: c.name })),
+      hasNextPage: page < (res.total_pages || 0),
+    };
+  }, []);
+
+  const loadCityOptions = useCallback(
+    async ({ page, size, search }) => {
+      if (!countryId) return { options: [], hasNextPage: false };
+      const query = buildQuery({ page, limit: size, search });
+      const res = await erpGet(`${erpUrls.countries}/${countryId}/cities?${query}`);
+      if (!res?.success) return { options: [], hasNextPage: false };
+      return {
+        options: (res.result || []).map((c) => ({ value: c.id, label: c.name })),
+        hasNextPage: page < (res.total_pages || 0),
+      };
+    },
+    [countryId],
+  );
+
+  // Hydrate country/city/admin pickers from a fetched merchant (edit mode).
+  // Country/city only store name strings, resolved via /geo the same way as
+  // currency above; admin is already {adminId, adminName} on the DTO, so no
+  // extra lookup is needed for it.
+  useEffect(() => {
+    if (!existing?.country) return;
+    let cancelled = false;
+    const query = buildQuery({ search: existing.country, limit: 5 });
+    erpGet(`${erpUrls.countries}?${query}`).then((res) => {
+      if (cancelled || !res?.success) return;
+      const match = (res.result || []).find((c) => c.name === existing.country);
+      if (match) {
+        setCountryId(match.id);
+        setCountryLabel(match.name);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [existing]);
+
+  useEffect(() => {
+    if (!existing?.city || !countryId) return;
+    let cancelled = false;
+    const query = buildQuery({ search: existing.city, limit: 5 });
+    erpGet(`${erpUrls.countries}/${countryId}/cities?${query}`).then((res) => {
+      if (cancelled || !res?.success) return;
+      const match = (res.result || []).find((c) => c.name === existing.city);
+      if (match) {
+        setCityId(match.id);
+        setCityLabel(match.name);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [existing, countryId]);
+
+  useEffect(() => {
+    if (existing?.adminId) {
+      setSelAdminId(existing.adminId);
+      setSelAdminLabel(existing.adminName || existing.adminId);
+    }
+  }, [existing]);
+
+  const { register, handleSubmit, reset, watch, setValue, trigger, getValues, formState: { errors } } = useForm({
+    defaultValues: {
+      code: "", name: "", email: "", phone: "",
+      country: "", city: "", address: "", taxNumber: "", website: "",
+      password: "", confirm_password: "",
+    },
+  });
+
+  const password = watch("password");
+
+  useEffect(() => {
+    if (existing && existing.id === id) {
+      reset({
+        code: existing.code || "",
+        name: existing.name || "",
+        email: existing.email || "",
+        phone: existing.phone || "",
+        country: existing.country || "",
+        city: existing.city || "",
+        address: existing.address || "",
+        taxNumber: existing.taxNumber || "",
+        website: existing.website || "",
+        password: "", confirm_password: "",
+      });
+      const st = activeInactiveOptions.find((s) => s.id.toLowerCase() === existing.status);
+      if (st) setSelStatus(st);
+      const cat = BUSINESS_CATEGORIES.find((c) => c.id === existing.businessCategory);
+      if (cat) setSelCategory(cat);
+      setPortalExpiry(existing.portalExpiryDate ? String(existing.portalExpiryDate).slice(0, 10) : "");
+      setThemeColor(existing.themeColor || "");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [existing, id, reset]);
+
+  const onSubmit = async (data) => {
+    if (!isEdit && data.password !== data.confirm_password) {
+      toast.error(t("password_same"));
+      return;
+    }
+    if (isEdit && showChangePw && data.password && data.password !== data.confirm_password) {
+      toast.error(t("password_same"));
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      if (isEdit) {
+        const payload = {
+          name: data.name,
+          phone: data.phone,
+          businessCategory: selCategory?.id,
+          country: data.country,
+          city: data.city,
+          address: data.address,
+          taxNumber: data.taxNumber,
+          website: data.website,
+          themeColor: themeColor || null,
+        };
+        if (showChangePw && data.password) payload.password = data.password;
+        await dispatch(updateMerchantErp({ id, data: payload })).unwrap();
+
+        const newStatusId = selStatus?.id?.toLowerCase();
+        if (newStatusId && newStatusId !== existing?.status) {
+          if (newStatusId === "active") await dispatch(activateMerchantErp(id)).unwrap();
+          else await dispatch(deactivateMerchantErp(id)).unwrap();
+        }
+
+        const newAdminId = selAdminId || null;
+        const prevAdminId = existing?.adminId || null;
+        if (newAdminId !== prevAdminId) {
+          if (newAdminId) await dispatch(linkAdminErp({ id, adminId: newAdminId })).unwrap();
+          else await dispatch(unlinkAdminErp(id)).unwrap();
+        }
+
+        toast.success(t("merchant:update_success"));
+        navigate(`/merchant-management/detail/${id}`);
+      } else {
+        const result = await dispatch(createMerchantErp({
+          name: data.name,
+          email: data.email,
+          password: data.password,
+          phone: data.phone,
+          country: data.country,
+          city: data.city,
+          address: data.address,
+          taxNumber: data.taxNumber,
+          website: data.website,
+          businessCategory: selCategory?.id,
+          currency: currencyId,
+          adminId: selAdminId || null,
+          themeColor: themeColor || undefined,
+          portalExpiryDate: portalExpiry || undefined,
+        })).unwrap();
+        toast.success(t("merchant:save_success"));
+        navigate(`/merchant-management/detail/${result.id}`);
+      }
+    } catch (err) {
+      toast.error(err || t("merchant:save_failed", { defaultValue: "Something went wrong." }));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const labelCls = "text-sm font-medium text-linkText mb-1 block";
+  const sectionTitle = "text-lg font-semibold text-slate-900 dark:text-white pb-2 mb-6 border-b border-slate-200 dark:border-white/10";
+
+  return (
+    <div className="relative min-h-[60vh] overflow-hidden">
+      <div className="hidden dark:block absolute inset-0 bg-slate-900 z-0 overflow-hidden" />
+      <div className="relative z-[1]">
+        <div className="mb-7 flex flex-wrap items-center gap-4 dark:text-white">
+          <Button
+            type="button"
+            onClick={() => navigate("/merchant-management")}
+            icon={isRTL ? FiArrowRight : FiArrowLeft}
+            className="!h-11 !w-11 !min-w-11 !p-0 !rounded-md shrink-0 bg-white border border-slate-200 text-slate-700 dark:bg-white/10 dark:border-white/20 dark:text-white/90 transition-all"
+            iconClass="!text-lg"
+          />
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight">
+              {isEdit ? t("merchant:edit_merchant") : t("merchant:add_merchant")}
+            </h1>
+            <p className="text-mutedForeground text-sm mt-1">{t("merchant:module_desc")}</p>
+          </div>
+        </div>
+
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+          <div className="bg-white dark:bg-white/10 dark:backdrop-blur-xl border border-slate-200 dark:border-white/20 rounded-3xl p-8 border-l-4 !border-l-[var(--color-btnPrimary)]">
+            <h3 className={sectionTitle}>{t("merchant:basic_info")}</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {isEdit && (
+                <FormInput label={t("merchant:code")} name="code" register={register} errors={errors} disabled />
+              )}
+              <FormInput label={t("merchant:name")} name="name" register={register} errors={errors} required={t("merchant:name_required")} placeholder={t("merchant:name")} />
+              <FormInput
+                label={t("merchant:email")}
+                name="email"
+                register={register}
+                errors={errors}
+                required={t("merchant:email_required")}
+                type="email"
+                placeholder="merchant@example.com"
+                disabled={isEdit}
+              />
+              <PhoneNumberInput
+                label={t("merchant:phone")}
+                name="phone"
+                register={register}
+                setValue={setValue}
+                trigger={trigger}
+                errors={errors}
+                defPhone={existing?.phone}
+                labelClass="text-sm font-medium text-linkText mb-1"
+              />
+              <div>
+                <label className={labelCls}>{t("merchant:country")}</label>
+                <PaginatedSelectBox
+                  loadOptions={loadCountryOptions}
+                  value={countryId}
+                  selectedOption={countryId ? { value: countryId, label: countryLabel } : null}
+                  onOptionChange={handleCountryChange}
+                  placeholder={t("merchant:select_country", { defaultValue: "Select country" })}
+                />
+                <input type="hidden" {...register("country")} />
+              </div>
+              <div>
+                <label className={labelCls}>{t("merchant:city")}</label>
+                <PaginatedSelectBox
+                  key={countryId || "none"}
+                  loadOptions={loadCityOptions}
+                  value={cityId}
+                  selectedOption={cityId ? { value: cityId, label: cityLabel } : null}
+                  onOptionChange={handleCityChange}
+                  disabled={!countryId}
+                  placeholder={
+                    countryId
+                      ? t("merchant:select_city", { defaultValue: "Select city" })
+                      : t("merchant:select_country_first", { defaultValue: "Select a country first" })
+                  }
+                />
+                <input type="hidden" {...register("city")} />
+              </div>
+              <FormInput label={t("merchant:address")} name="address" register={register} errors={errors} placeholder={t("merchant:address")} />
+              <FormInput label={t("merchant:tax_number")} name="taxNumber" register={register} errors={errors} placeholder="TAX-XXXXXXX" />
+              <FormInput label={t("merchant:website")} name="website" register={register} errors={errors} placeholder="https://example.com" />
+              <div>
+                <label className={labelCls}>{t("merchant:category")}</label>
+                <SelectDropdown data={BUSINESS_CATEGORIES} selected={selCategory} setSelected={setSelCategory} hideClear />
+              </div>
+              <div>
+                <label className={labelCls}>{t("merchant:currency")} *</label>
+                <PaginatedSelectBox
+                  loadOptions={loadCurrencyOptions}
+                  value={currencyId}
+                  selectedOption={currencyId ? { value: currencyId, label: currencyLabel } : null}
+                  onOptionChange={handleCurrencyChange}
+                  disabled={isEdit}
+                  placeholder={t("merchant:select_currency", { defaultValue: "Select currency" })}
+                />
+                {isEdit && (
+                  <p className="text-xs text-slate-400 dark:text-white/40 mt-1">{t("merchant:currency_locked_hint")}</p>
+                )}
+              </div>
+              <div>
+                <label className={labelCls}>{t("merchant:payment_expiry")}</label>
+                <input
+                  type="date"
+                  value={portalExpiry}
+                  onChange={(e) => setPortalExpiry(e.target.value)}
+                  disabled={isEdit}
+                  className="w-full h-[46px] px-3 rounded-lg border border-slate-200 dark:border-white/20 bg-white dark:bg-white/10 text-sm text-slate-900 dark:text-white disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-teal-500"
+                />
+                {isEdit && (
+                  <p className="text-xs text-slate-400 dark:text-white/40 mt-1">
+                    {t("merchant:portal_expiry_locked_hint", { defaultValue: "Only changes via Record Payment (Payments tab)." })}
+                  </p>
+                )}
+              </div>
+              {isEdit && (
+                <div>
+                  <label className={labelCls}>{t("merchant:status")}</label>
+                  <SelectDropdown data={activeInactiveOptions} selected={selStatus} setSelected={setSelStatus} hideClear />
+                </div>
+              )}
+              <div>
+                <label className={labelCls}>{t("merchant:theme_color", { defaultValue: "Theme color" })}</label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="color"
+                    value={themeColor || DEFAULT_THEME_COLOR}
+                    onChange={(e) => setThemeColor(e.target.value.toUpperCase())}
+                    className="h-10 w-14 rounded-md border border-slate-200 dark:border-white/20 bg-white dark:bg-white/10 p-1 cursor-pointer"
+                  />
+                  <input
+                    value={themeColor}
+                    onChange={(e) => setThemeColor(e.target.value.toUpperCase())}
+                    placeholder={DEFAULT_THEME_COLOR}
+                    className="h-10 flex-1 rounded-md border border-slate-200 dark:border-white/20 bg-white dark:bg-white/10 px-3 text-sm focus:outline-0"
+                  />
+                  {themeColor && (
+                    <button
+                      type="button"
+                      onClick={() => setThemeColor("")}
+                      className="h-10 px-3 rounded-md border border-slate-200 dark:border-white/20 text-sm text-slate-600 dark:text-white/80 hover:bg-slate-50 dark:hover:bg-white/10"
+                    >
+                      {t("merchant:use_default", { defaultValue: "Use default" })}
+                    </button>
+                  )}
+                </div>
+                <p className="mt-1 text-xs text-slate-400 dark:text-white/40">
+                  {t("merchant:theme_color_hint", {
+                    defaultValue: "Leave unset to inherit the linked admin's color (or the platform default, {{color}}).",
+                    color: DEFAULT_THEME_COLOR,
+                  })}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white dark:bg-white/10 dark:backdrop-blur-xl border border-slate-200 dark:border-white/20 rounded-3xl p-8">
+            {isEdit ? (
+              <>
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{t("admin:credentials")}</h3>
+                  <button
+                    type="button"
+                    onClick={() => setShowChangePw(!showChangePw)}
+                    className="text-sm text-teal-600 dark:text-teal-400 hover:underline font-medium"
+                  >
+                    {showChangePw ? t("admin:cancel_change_pw") : t("admin:change_password")}
+                  </button>
+                </div>
+                {!showChangePw && (
+                  <p className="text-sm text-slate-400 dark:text-white/40 py-2">{t("admin:pw_hidden_hint")}</p>
+                )}
+                {showChangePw && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <FormInput label={t("password")} name="password" type="password" register={register} errors={errors} getValues={getValues} placeholder={t("enter_password")} />
+                    <FormInput label={t("confirm_password")} name="confirm_password" type="password" register={register} errors={errors} getValues={getValues} placeholder={t("enter_confirm_password")} />
+                  </div>
+                )}
+              </>
+            ) : (
+              <>
+                <h3 className={sectionTitle}>{t("admin:credentials")}</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <FormInput
+                    label={t("password")}
+                    name="password"
+                    type="password"
+                    register={register}
+                    errors={errors}
+                    getValues={getValues}
+                    required={t("enter_password")}
+                    placeholder={t("enter_password")}
+                  />
+                  <FormInput
+                    label={t("confirm_password")}
+                    name="confirm_password"
+                    type="password"
+                    register={register}
+                    errors={errors}
+                    getValues={getValues}
+                    required={t("enter_confirm_password")}
+                    placeholder={t("enter_confirm_password")}
+                    validate={(val) => val === password || t("password_same")}
+                  />
+                </div>
+              </>
+            )}
+          </div>
+
+          <div className="bg-white dark:bg-white/10 dark:backdrop-blur-xl border border-slate-200 dark:border-white/20 rounded-3xl p-8">
+            <h3 className={sectionTitle}>{t("merchant:admin_linkage")}</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <label className={labelCls}>{t("merchant:linked_admin")}</label>
+                <PaginatedSelectBox
+                  loadOptions={loadAdminOptions}
+                  value={selAdminId}
+                  selectedOption={selAdminId ? { value: selAdminId, label: selAdminLabel } : null}
+                  onOptionChange={handleAdminChange}
+                  placeholder={t("merchant:select_admin", { defaultValue: "Select admin (optional)" })}
+                />
+                <p className="text-xs text-slate-400 mt-1">{t("merchant:admin_link_hint")}</p>
+              </div>
+              <div className="flex items-end">
+                <div className="p-3 rounded-xl bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/20 w-full">
+                  <p className="text-xs text-slate-500 mb-1">{t("merchant:linked_to")}</p>
+                  <p className="text-sm font-semibold text-blue-700 dark:text-blue-300">
+                    {selAdminId ? selAdminLabel : t("merchant:superadmin_only")}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-3 justify-end pt-2">
+            <Button type="button" title={t("cancel")} onClick={() => navigate("/merchant-management")} className="!rounded-md !bg-slate-200 dark:!bg-white/20 !text-slate-700 dark:!text-white" />
+            <Button type="submit" title={isEdit ? t("update") : t("save")} btn="primary" loading={submitting} disabled={submitting} className="!rounded-md !bg-[var(--color-teal-500)] hover:!bg-[var(--color-teal-600)] !border-0" />
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
+
+export default AddMerchant;
