@@ -1,4 +1,7 @@
-import { Home, Users, Store, FileBarChart, Landmark, BookOpen, ScrollText, ArrowDownCircle, ArrowUpCircle, Receipt, TrendingUp, FileText, CreditCard, Banknote, Scale, Percent } from "lucide-react";
+import { Home, Users, Store, FileBarChart, Landmark, BookOpen, ScrollText, ArrowDownCircle, ArrowUpCircle, Receipt, TrendingUp, FileText, CreditCard, Banknote, Scale, Percent, KeyRound, ShieldCheck } from "lucide-react";
+import { rafeeqi_role_ids } from "global/rafeeqiRoles";
+
+const { view_user, view_role } = rafeeqi_role_ids;
 
 export const public_routes = ["/", "/forget-password"];
 
@@ -120,6 +123,15 @@ export const menuSections = [
       },
     ],
   },
+  {
+    title: "Access Control",
+    titleKey: "sidebar_access_control",
+    icon: KeyRound,
+    items: [
+      { name: "Roles", nameKey: "sidebar_roles", href: "/roles", icon: ShieldCheck, role: view_role },
+      { name: "Users", nameKey: "sidebar_users", href: "/users", icon: Users, role: view_user },
+    ],
+  },
 ];
 
 export const breadcrumbs = [
@@ -157,11 +169,33 @@ export const breadcrumbs = [
   { url: "/finance/bank-reconciliation", title: "sidebar_finance_reconciliation" },
   { url: "/finance/vat", title: "sidebar_finance_vat" },
   { url: "/finance/reports", title: "sidebar_finance_reports" },
+  { url: "/roles", title: "sidebar_roles" },
+  { url: "/roles/add", title: "add_role" },
+  { url: "/roles/edit", title: "edit_role" },
+  { url: "/users", title: "sidebar_users" },
+  { url: "/users/add", title: "add_user" },
+  { url: "/users/edit", title: "edit_user" },
+  { url: "/users/detail", title: "view_user" },
 ];
 
 export const rows = [
   { id: 10, title: "10" },
   { id: 20, title: "20" },
+];
+
+// Shared list-page primitives (Access Control pages) — mirrors the
+// admin/merchant apps' constants of the same name.
+export const tableRows = [
+  { id: 10, title: "10" },
+  { id: 25, title: "25" },
+  { id: 50, title: "50" },
+  { id: 100, title: "100" },
+];
+
+export const statusFilterOptions = [
+  { id: "", title: "All Statuses" },
+  { id: "Active", title: "Active" },
+  { id: "Inactive", title: "Inactive" },
 ];
 
 // Page size used by every paginated dropdown thunk (Admin picker, etc.) —
@@ -233,6 +267,40 @@ export const activeInactiveSuspendedOptions = [
   { id: "Active", title: "Active" },
   { id: "Inactive", title: "Inactive" },
   { id: "Suspended", title: "Suspended" },
+];
+
+export const userRoleStatusOptions = [
+  { id: "active", title: "active", pill: "bg-emerald-100 text-emerald-700" },
+  { id: "inactive", title: "inactive", pill: "bg-red-100 text-red-600" },
+];
+
+export const businessCategoryOptions = [
+  { id: "Retail", title: "Retail" },
+  { id: "F&B", title: "Food & Beverage" },
+  { id: "E-Commerce", title: "E-Commerce" },
+  { id: "Healthcare", title: "Healthcare" },
+  { id: "Travel", title: "Travel" },
+  { id: "Education", title: "Education" },
+  { id: "Real Estate", title: "Real Estate" },
+  { id: "Technology", title: "Technology" },
+  { id: "Other", title: "Other" },
+];
+
+export const merchantStatusFilterOptions = [
+  { id: "all", title: "merchant:all_statuses" },
+  { id: "active", title: "Active" },
+  { id: "inactive", title: "Inactive" },
+];
+
+export const adminRoleOptions = [
+  { id: "Admin", title: "Admin" },
+  { id: "Super Admin", title: "Super Admin" },
+];
+
+export const adminMerchantListStatusFilterOptions = [
+  { id: "all", title: "All Statuses" },
+  { id: "active", title: "Active" },
+  { id: "inactive", title: "Inactive" },
 ];
 
 // Asset status pill classes — Asset Register table & Asset Category detail.

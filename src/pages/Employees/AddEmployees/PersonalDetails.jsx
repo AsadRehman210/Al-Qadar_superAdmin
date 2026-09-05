@@ -1,6 +1,7 @@
 ﻿import { useState } from "react";
 import { useFormContext } from "react-hook-form";
 import { useTranslation } from "react-i18next";
+import { toast } from "react-toastify";
 import moment from "moment";
 import FormInput from "components/FormInput";
 import PhoneNumberInput from "components/PhoneNumberInput";
@@ -53,7 +54,11 @@ const PersonalDetails = ({ setSelectedIndex, setValidValues }) => {
     formState: { errors },
     setValue,
     trigger,
+    watch,
+    getValues,
   } = useFormContext();
+  const workPermitNo = watch("work_permit_no");
+  const minExpiry = moment().add(1, "day").format("DD-MM-YYYY");
 
   const maxDob = moment().subtract(18, "years").format("DD-MM-YYYY");
   const minDob = moment().subtract(70, "years").format("DD-MM-YYYY");
@@ -74,6 +79,16 @@ const PersonalDetails = ({ setSelectedIndex, setValidValues }) => {
   const onNext = async (e) => {
     e.preventDefault();
     const valid = await trigger(STEP_FIELDS);
+    const phoneDigits = String(getValues("phone") || "").replace(/\D/g, "");
+    const emergencyDigits = String(getValues("emergency_contact") || "").replace(/\D/g, "");
+    if (phoneDigits && emergencyDigits && phoneDigits === emergencyDigits) {
+      toast.error(t("employees:emergency_must_differ", "Emergency contact must be different from phone"));
+      return;
+    }
+    if (workPermitNo && !selWorkPermitExpiry) {
+      toast.error(t("employees:work_permit_expiry_required", "Work permit expiry is required when work permit no. is filled"));
+      return;
+    }
     if (valid) {
       setValidValues(1);
       setSelectedIndex(1);
@@ -160,6 +175,9 @@ const PersonalDetails = ({ setSelectedIndex, setValidValues }) => {
           defaultValue="123 King Fahd Road, Riyadh"
           className="col-span-full"
           required
+          pattern={/[a-zA-Z0-9\s.'-]/}
+          minLength={5}
+          maxLength={255}
         />
         <FormInput
           label={t("employees:emergency_contact")}
@@ -219,6 +237,8 @@ const PersonalDetails = ({ setSelectedIndex, setValidValues }) => {
             selected={selNationalIdExpiry}
             setSelected={setSelNationalIdExpiry}
             defaultValue={false}
+            min={minExpiry}
+            minErrorMessage={t("employees:expiry_after_today", "Expiry date must be after today")}
           />
         </div>
         <SelectDropdown
@@ -255,6 +275,9 @@ const PersonalDetails = ({ setSelectedIndex, setValidValues }) => {
                 selected={selWorkPermitExpiry}
                 setSelected={setSelWorkPermitExpiry}
                 defaultValue={false}
+                required={!!workPermitNo}
+                min={minExpiry}
+                minErrorMessage={t("employees:expiry_after_today", "Expiry date must be after today")}
               />
             </div>
           </>

@@ -93,6 +93,15 @@ export const unlockMerchantErp = createAsyncThunk(
   },
 );
 
+export const unlockOpeningStockMerchantErp = createAsyncThunk(
+  "merchant/unlockOpeningStock",
+  async (id, { rejectWithValue }) => {
+    const response = await erpPatch(`${erpUrls.merchants}/${id}/unlock-opening-stock`, {});
+    if (!response?.success) return rejectWithValue(response?.message);
+    return response.result;
+  },
+);
+
 export const linkAdminErp = createAsyncThunk(
   "merchant/linkAdmin",
   async ({ id, adminId }, { rejectWithValue }) => {
@@ -208,6 +217,7 @@ const merchantSlice = createSlice({
             activateMerchantErp.fulfilled.type,
             deactivateMerchantErp.fulfilled.type,
             unlockMerchantErp.fulfilled.type,
+            unlockOpeningStockMerchantErp.fulfilled.type,
             linkAdminErp.fulfilled.type,
             unlinkAdminErp.fulfilled.type,
             recordMerchantPayment.fulfilled.type,

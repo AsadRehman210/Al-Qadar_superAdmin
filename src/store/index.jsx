@@ -10,6 +10,8 @@ import headerSlice from "./slices/headerSlice";
 import employeeSlice from "./slices/employeeSlice";
 import adminSlice from "./slices/adminSlice";
 import merchantSlice from "./slices/merchantSlice";
+import roleSlice from "./slices/roleSlice";
+import erpUserSlice from "./slices/userSlice";
 
 const encryptor = encryptTransform({
   secretKey: STORE_KEY,
@@ -32,6 +34,8 @@ const rootReducer = combineReducers({
   employee: employeeSlice,
   admin: adminSlice,
   merchant: merchantSlice,
+  role: roleSlice,
+  erpUser: erpUserSlice,
 });
 
 const persistedReducer = persistReducer(persistConfig, rootReducer);

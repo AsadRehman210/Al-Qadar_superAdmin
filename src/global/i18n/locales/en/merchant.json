@@ -93,5 +93,9 @@
   "confirm_unlink": "Unlink this merchant from its admin? It will become a direct Superadmin merchant.",
   "activate_merchant": "Activate Merchant",
   "deactivate_merchant": "Deactivate Merchant",
-  "save_failed": "Something went wrong. Please try again."
+  "save_failed": "Something went wrong. Please try again.",
+  "unlock_opening_stock": "Unlock opening stock",
+  "unlock_opening_stock_hint": "This merchant has already imported opening stock. Unlocking lets them run the Excel import again.",
+  "opening_stock_unlocked": "Opening stock import unlocked.",
+  "opening_imported_on": "Imported on {{date}}"
 }

@@ -85,16 +85,13 @@ export function addAdminReceivedPayment(adminId, payment) {
   return entry;
 }
 
-import { billingPaymentPlanOptions, activeInactiveSuspendedOptions } from "global/constant";
+import { billingPaymentPlanOptions, activeInactiveSuspendedOptions, adminRoleOptions } from "global/constant";
 
 export const PAYMENT_PLAN_OPTS = billingPaymentPlanOptions;
 
 export const ADMIN_STATUS_OPTS = activeInactiveSuspendedOptions;
 
-export const ADMIN_ROLE_OPTS = [
-  { id: "Admin",       title: "Admin" },
-  { id: "Super Admin", title: "Super Admin" },
-];
+export const ADMIN_ROLE_OPTS = adminRoleOptions;
 
 import { billingPaymentMethodOptions } from "global/constant";
 export const PAYMENT_METHOD_OPTS = billingPaymentMethodOptions;

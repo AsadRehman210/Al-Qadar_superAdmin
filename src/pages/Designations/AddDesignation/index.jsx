@@ -6,6 +6,7 @@ import { FiArrowLeft, FiArrowRight } from "react-icons/fi";
 import { toast } from "react-toastify";
 import Button from "components/Button";
 import FormInput from "components/FormInput";
+import FormTextarea from "components/FormTextarea";
 import SelectDropdown from "components/SelectDropdown";
 import {
   FAKE_DESIGNATIONS,
@@ -42,7 +43,12 @@ const AddDesignation = () => {
   const [selStatus, setSelStatus] = useState(STATUS_OPTS[0]);
   const [selDept, setSelDept] = useState(deptOpts[0]);
 
-  const { register, handleSubmit, reset } = useForm({
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm({
     defaultValues: {
       code: "",
       title: "",
@@ -79,6 +85,11 @@ const AddDesignation = () => {
   }, [existing, reset, deptOpts]);
 
   const onSubmit = (data) => {
+    if (data.minSalary !== "" && data.maxSalary !== ""
+      && Number(data.maxSalary) < Number(data.minSalary)) {
+      toast.error("Max salary must be greater than or equal to min salary");
+      return;
+    }
     const payload = {
       ...data,
       minSalary: data.minSalary === "" ? 0 : Number(data.minSalary),
@@ -96,8 +107,6 @@ const AddDesignation = () => {
     );
     navigate("/designations");
   };
-
-  const labelCls = "text-sm font-medium text-linkText mb-1 block";
 
   return (
     <div className="relative min-h-[60vh] overflow-hidden">
@@ -139,26 +148,30 @@ const AddDesignation = () => {
               label={t("designation:title")}
               name="title"
               register={register}
+              errors={errors}
               required
               placeholder="e.g. Finance Manager"
+              pattern={/[a-zA-Z0-9\s.'-]/}
+              minLength={2}
+              maxLength={100}
             />
             <FormInput
               label={t("designation:short_name")}
               name="shortName"
               register={register}
+              errors={errors}
               placeholder="e.g. FM"
+              maxLength={20}
             />
 
-            <div>
-              <label className={labelCls}>{t("designation:department")}</label>
-              <SelectDropdown
-                data={deptOpts}
-                selected={selDept}
-                setSelected={setSelDept}
-                hideClear
-                classes="!h-[46px] !rounded-lg"
-              />
-            </div>
+            <SelectDropdown
+              label={t("designation:department")}
+              data={deptOpts}
+              selected={selDept}
+              setSelected={setSelDept}
+              hideClear
+              classes="!h-[46px] !rounded-lg"
+            />
 
             <FormInput
               label={`${t("designation:min_salary")} (SAR)`}
@@ -182,36 +195,33 @@ const AddDesignation = () => {
               placeholder="0.00"
             />
 
-            <div>
-              <label className={labelCls}>{t("designation:status")}</label>
-              <SelectDropdown
-                data={STATUS_OPTS}
-                selected={selStatus}
-                setSelected={setSelStatus}
-                hideClear
-                classes="!h-[46px] !rounded-lg"
-              />
-            </div>
+            <SelectDropdown
+              label={t("designation:status")}
+              data={STATUS_OPTS}
+              selected={selStatus}
+              setSelected={setSelStatus}
+              hideClear
+              classes="!h-[46px] !rounded-lg"
+            />
 
-            <div className="lg:col-span-3">
-              <label className={labelCls}>{t("designation:description")}</label>
-              <textarea
-                rows={3}
-                {...register("description")}
-                placeholder={t("designation:description_placeholder")}
-                className="w-full rounded-lg border border-slate-200 dark:border-white/20 bg-white dark:bg-white/10 p-3 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-teal-500 focus:outline-0"
-              />
-            </div>
-
-            <div className="lg:col-span-3">
-              <label className={labelCls}>{t("designation:responsibilities")}</label>
-              <textarea
-                rows={3}
-                {...register("responsibilities")}
-                placeholder={t("designation:responsibilities_placeholder")}
-                className="w-full rounded-lg border border-slate-200 dark:border-white/20 bg-white dark:bg-white/10 p-3 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-teal-500 focus:outline-0"
-              />
-            </div>
+            <FormTextarea
+              wrapperClass="lg:col-span-3"
+              label={t("designation:description")}
+              name="description"
+              register={register}
+              errors={errors}
+              rows={3}
+              placeholder={t("designation:description_placeholder")}
+            />
+            <FormTextarea
+              wrapperClass="lg:col-span-3"
+              label={t("designation:responsibilities")}
+              name="responsibilities"
+              register={register}
+              errors={errors}
+              rows={3}
+              placeholder={t("designation:responsibilities_placeholder")}
+            />
           </div>
 
           <div className="flex flex-wrap gap-3 justify-end mt-7 pt-6 border-t border-slate-200 dark:border-white/20">

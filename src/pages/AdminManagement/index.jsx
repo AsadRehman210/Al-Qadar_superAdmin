@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import Button from "components/Button";
 import SearchInput from "components/SearchInput";
 import SelectDropdown from "components/SelectDropdown";
-import { rows, activeInactiveOptions } from "global/constant";
+import { rows, adminMerchantListStatusFilterOptions } from "global/constant";
 import { IoAdd } from "react-icons/io5";
 import {
   fetchAdmins,
@@ -17,18 +17,13 @@ import {
 } from "store/slices/adminSlice";
 import AdminsTable from "./AdminsTable";
 
-const STATUS_OPTS = [
-  { id: "", title: "All Statuses" },
-  ...activeInactiveOptions.map((s) => ({ id: s.id.toLowerCase(), title: s.title })),
-];
-
 const AdminManagement = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const dispatch = useDispatch();
 
   const [search, setSearch] = useState("");
-  const [filterStatus, setFilterStatus] = useState(STATUS_OPTS[0]);
+  const [filterStatus, setFilterStatus] = useState(adminMerchantListStatusFilterOptions[0]);
   const [page, setPage] = useState(1);
   const [selRows, setSelRows] = useState(rows[0]);
 
@@ -42,7 +37,7 @@ const AdminManagement = () => {
       page,
       limit: selRows.id,
       search: search || undefined,
-      status: filterStatus?.id || undefined,
+      status: filterStatus?.id && filterStatus.id !== "all" ? filterStatus.id : undefined,
     }));
   }, [dispatch, page, selRows, search, filterStatus]);
 
@@ -53,7 +48,7 @@ const AdminManagement = () => {
   const totalPages = Math.ceil((totalRecords || 0) / selRows.id) || 1;
   const handleRowsChange = (v) => { setSelRows(v); setPage(1); };
   const handleSearch = (v) => { setSearch(v); setPage(1); };
-  const handleStatusChange = (v) => { setFilterStatus(v || STATUS_OPTS[0]); setPage(1); };
+  const handleStatusChange = (v) => { setFilterStatus(v || adminMerchantListStatusFilterOptions[0]); setPage(1); };
 
   const fmt = (n) => (n || 0).toLocaleString();
 
@@ -96,7 +91,7 @@ const AdminManagement = () => {
               <SearchInput placeholder={t("admin:search_placeholder")} onSearch={handleSearch} initialValue={search} />
             </div>
             <div className="min-w-[160px]">
-              <SelectDropdown data={STATUS_OPTS} selected={filterStatus} setSelected={handleStatusChange} />
+              <SelectDropdown data={adminMerchantListStatusFilterOptions} selected={filterStatus} setSelected={handleStatusChange} />
             </div>
           </div>
 

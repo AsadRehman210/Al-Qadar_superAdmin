@@ -8,6 +8,7 @@ import { showSidebar, toggleSidebar } from "store/slices/headerSlice";
 import { useDispatch, useSelector } from "react-redux";
 import { IoClose } from "react-icons/io5";
 import { menuSections } from "global/constant";
+import { checkRoleAuth, hrefViewPermission } from "global/helper";
 import { logoutErp, showStatus } from "store/slices/authSlice";
 import { showUserData } from "store/slices/uniqueSlice";
 import { toast } from "react-toastify";
@@ -45,10 +46,17 @@ export default function Sidebar() {
   const q = query.trim().toLowerCase();
   const matchesQuery = (nameKey) => !q || t(nameKey).toLowerCase().includes(q);
 
+  const itemAllowed = (item) => {
+    const perm = item.role || hrefViewPermission(item.href);
+    return perm ? checkRoleAuth(perm) : true;
+  };
+
   const visibleSections = menuSections
     .map((section) => ({
       ...section,
-      items: (section.items || []).filter((item) => matchesQuery(item.nameKey)),
+      items: (section.items || []).filter(
+        (item) => matchesQuery(item.nameKey) && itemAllowed(item),
+      ),
     }))
     .filter((section) => section.items.length);
 

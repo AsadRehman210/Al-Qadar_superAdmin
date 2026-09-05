@@ -87,6 +87,15 @@ export const unlockAdminErp = createAsyncThunk(
   },
 );
 
+export const unlockOpeningStockAdminErp = createAsyncThunk(
+  "admin/unlockOpeningStock",
+  async (id, { rejectWithValue }) => {
+    const response = await erpPatch(`${erpUrls.admins}/${id}/unlock-opening-stock`, {});
+    if (!response?.success) return rejectWithValue(response?.message);
+    return response.result;
+  },
+);
+
 export const recordAdminPayment = createAsyncThunk(
   "admin/recordPayment",
   async ({ id, data }, { rejectWithValue }) => {
@@ -164,6 +173,7 @@ const adminSlice = createSlice({
             activateAdminErp.fulfilled.type,
             deactivateAdminErp.fulfilled.type,
             unlockAdminErp.fulfilled.type,
+            unlockOpeningStockAdminErp.fulfilled.type,
             recordAdminPayment.fulfilled.type,
           ].includes(action.type),
         (state, action) => {

@@ -82,5 +82,9 @@
   "delete_admin": "Delete Admin",
   "confirm_delete": "Delete this admin? This cannot be undone.",
   "confirm_delete_has_merchants": "This admin still manages {{count}} merchant(s). Reassign or remove them first.",
-  "delete_success": "Admin deleted successfully"
+  "delete_success": "Admin deleted successfully",
+  "unlock_opening_stock": "Unlock opening stock",
+  "unlock_opening_stock_hint": "This admin has already imported opening stock. Unlocking lets them run the Excel import again.",
+  "opening_stock_unlocked": "Opening stock import unlocked.",
+  "opening_imported_on": "Imported on {{date}}"
 }

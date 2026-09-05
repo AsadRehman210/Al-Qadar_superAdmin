@@ -7,6 +7,7 @@ import moment from "moment";
 import { toast } from "react-toastify";
 import Button from "components/Button";
 import FormInput from "components/FormInput";
+import FormTextarea from "components/FormTextarea";
 import Datepicker from "components/Datepicker";
 import SelectDropdown from "components/SelectDropdown";
 import Calender from "images/icons/calender.png";
@@ -124,12 +125,18 @@ const AddDepartment = () => {
               register={register}
               errors={errors}
               required
+              pattern={/[a-zA-Z0-9\s.'-]/}
+              minLength={2}
+              maxLength={150}
             />
             <FormInput
               label={t("department:location")}
               name="location"
               register={register}
               errors={errors}
+              pattern={/[a-zA-Z0-9\s.'-]/}
+              minLength={2}
+              maxLength={100}
             />
             <Datepicker
               label={t("department:established_date")}
@@ -145,26 +152,29 @@ const AddDepartment = () => {
               setSelected={setSelEstablishedDate}
               defaultValue={false}
             />
-            <div>
-              <label className="text-sm font-medium text-linkText mb-1 block">{t("department:status")}</label>
-              <SelectDropdown
-                data={STATUS_OPTIONS}
-                selected={selStatus}
-                setSelected={setSelStatus}
-                hideClear
-                classes="!h-[46px] !rounded-lg"
-              />
-            </div>
-            <div className="lg:col-span-3">
-              <label className="text-sm font-medium text-linkText leading-6 mb-1 block">
-                {t("department:description")}
-              </label>
-              <textarea
-                rows={4}
-                {...register("description")}
-                className="w-full rounded-lg border border-slate-200 dark:border-white/20 bg-white dark:bg-white/10 p-3 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-teal-500 focus:outline-0"
-              />
-            </div>
+            <SelectDropdown
+              label="department:status"
+              data={STATUS_OPTIONS}
+              selected={selStatus}
+              setSelected={setSelStatus}
+              name="status"
+              register={register}
+              setValue={setValue}
+              trigger={trigger}
+              valueKey="id"
+              required
+              hideClear
+              classes="!h-[46px] !rounded-lg"
+            />
+            <FormTextarea
+              wrapperClass="lg:col-span-3"
+              label={t("department:description")}
+              name="description"
+              register={register}
+              errors={errors}
+              rows={4}
+              maxLength={{ value: 500, message: "Maximum length is 500 characters" }}
+            />
           </div>
 
           <div className="flex flex-wrap gap-3 justify-end mt-7 pt-6 border-t border-slate-200 dark:border-white/20">

@@ -1,7 +1,9 @@
 ﻿import { useState, useEffect } from "react";
 import { useFormContext, useFieldArray, Controller } from "react-hook-form";
 import { useTranslation } from "react-i18next";
+import moment from "moment";
 import FormInput from "components/FormInput";
+import SelectDropdown from "components/SelectDropdown";
 import Datepicker from "components/Datepicker";
 import Button from "components/Button";
 import Checkboxes from "components/Checkboxes";
@@ -127,6 +129,9 @@ const Qualification = ({ setSelectedIndex, setValidValues }) => {
                     register={register}
                     errors={errors}
                     placeholder="e.g. BSc, MBA"
+                    pattern={/[a-zA-Z0-9\s.'-]/}
+                    minLength={2}
+                    maxLength={100}
                   />
                   <FormInput
                     label={t("employees:field_major")}
@@ -134,6 +139,9 @@ const Qualification = ({ setSelectedIndex, setValidValues }) => {
                     register={register}
                     errors={errors}
                     placeholder="e.g. Computer Science"
+                    pattern={/[a-zA-Z0-9\s.'-]/}
+                    minLength={2}
+                    maxLength={100}
                   />
                   <FormInput
                     label={t("employees:board_university")}
@@ -141,6 +149,9 @@ const Qualification = ({ setSelectedIndex, setValidValues }) => {
                     register={register}
                     errors={errors}
                     placeholder="e.g. HEC, CBSE"
+                    pattern={/[a-zA-Z0-9\s.'-]/}
+                    minLength={2}
+                    maxLength={100}
                   />
                   <FormInput
                     label={t("employees:country_city")}
@@ -148,6 +159,9 @@ const Qualification = ({ setSelectedIndex, setValidValues }) => {
                     register={register}
                     errors={errors}
                     placeholder="e.g. Riyadh, Saudi Arabia"
+                    pattern={/[a-zA-Z0-9\s.'-]/}
+                    minLength={2}
+                    maxLength={100}
                   />
                   <div className="relative">
                     <Datepicker
@@ -167,6 +181,7 @@ const Qualification = ({ setSelectedIndex, setValidValues }) => {
                         setEduPicker((p) => ({ ...p, [`${field.id}-e`]: val }))
                       }
                       isDefaultSelection={false}
+                      max={moment().format("DD-MM-YYYY")}
                     />
                   </div>
                   <FormInput
@@ -174,7 +189,12 @@ const Qualification = ({ setSelectedIndex, setValidValues }) => {
                     name={`education.${index}.percentage_cgpa`}
                     register={register}
                     errors={errors}
-                    placeholder="e.g. 3.5 CGPA or 85%"
+                    type="number"
+                    placeholder="e.g. 3.5 or 85"
+                    min={0}
+                    max={100}
+                    decimal
+                    decimalPlaces={2}
                   />
                 </div>
               </div>
@@ -227,6 +247,9 @@ const Qualification = ({ setSelectedIndex, setValidValues }) => {
                     register={register}
                     errors={errors}
                     placeholder="e.g. AWS Certified Developer"
+                    pattern={/[a-zA-Z0-9\s.'-]/}
+                    minLength={2}
+                    maxLength={100}
                   />
                   <FormInput
                     label={t("employees:issuing_organization")}
@@ -234,6 +257,9 @@ const Qualification = ({ setSelectedIndex, setValidValues }) => {
                     register={register}
                     errors={errors}
                     placeholder="e.g. Microsoft, Google"
+                    pattern={/[a-zA-Z0-9\s.'-]/}
+                    minLength={2}
+                    maxLength={100}
                   />
                   <div className="relative">
                     <Datepicker
@@ -253,6 +279,7 @@ const Qualification = ({ setSelectedIndex, setValidValues }) => {
                         setCertPicker((p) => ({ ...p, [`${field.id}-i`]: val }))
                       }
                       isDefaultSelection={false}
+                      max={moment().format("DD-MM-YYYY")}
                     />
                   </div>
                   <FormInput
@@ -294,6 +321,9 @@ const Qualification = ({ setSelectedIndex, setValidValues }) => {
                           setCertPicker((p) => ({ ...p, [`${field.id}-x`]: val }))
                         }
                         isDefaultSelection={false}
+                        required
+                        min={certPicker[`${field.id}-i`] || undefined}
+                        minErrorMessage="Expiry date must be on or after issue date"
                       />
                     </div>
                   )}
@@ -346,22 +376,32 @@ const Qualification = ({ setSelectedIndex, setValidValues }) => {
                     register={register}
                     errors={errors}
                     placeholder="e.g. React.js, Communication, Excel"
+                    pattern={/[a-zA-Z0-9\s.'-]/}
+                    minLength={2}
+                    maxLength={100}
                   />
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 dark:text-white/90 mb-1.5">
-                      {t("employees:proficiency_level")}
-                    </label>
-                    <select
-                      {...register(`skills.${index}.proficiency_level`)}
-                      className="w-full h-11 px-4 rounded-xl border border-slate-200 dark:border-white/20 bg-white dark:bg-white/10 text-slate-900 dark:text-white focus:ring-2 focus:ring-teal-500 focus:border-teal-500"
-                    >
-                      {PROFICIENCY_OPTIONS.map((opt) => (
-                        <option key={opt.id} value={opt.id}>
-                          {opt.title}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  <SelectDropdown
+                    label={t("employees:proficiency_level")}
+                    data={PROFICIENCY_OPTIONS}
+                    selected={
+                      PROFICIENCY_OPTIONS.find(
+                        (o) => o.id === watch(`skills.${index}.proficiency_level`),
+                      ) || PROFICIENCY_OPTIONS[0]
+                    }
+                    setSelected={(v) =>
+                      setValue(
+                        `skills.${index}.proficiency_level`,
+                        v?.id || "beginner",
+                      )
+                    }
+                    name={`skills.${index}.proficiency_level`}
+                    register={register}
+                    setValue={setValue}
+                    trigger={trigger}
+                    valueKey="id"
+                    hideClear
+                    classes="!h-11 !rounded-xl"
+                  />
                   <FormInput
                     label={t("employees:years_experience")}
                     name={`skills.${index}.years_experience`}
@@ -369,22 +409,25 @@ const Qualification = ({ setSelectedIndex, setValidValues }) => {
                     errors={errors}
                     placeholder="e.g. 2 years"
                   />
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 dark:text-white/90 mb-1.5">
-                      {t("employees:skill_type")} ({t("employees:optional")})
-                    </label>
-                    <select
-                      {...register(`skills.${index}.skill_type`)}
-                      className="w-full h-11 px-4 rounded-xl border border-slate-200 dark:border-white/20 bg-white dark:bg-white/10 text-slate-900 dark:text-white focus:ring-2 focus:ring-teal-500 focus:border-teal-500"
-                    >
-                      <option value="">{t("employees:select")}</option>
-                      {SKILL_TYPE_OPTIONS.map((opt) => (
-                        <option key={opt.id} value={opt.id}>
-                          {opt.title}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  <SelectDropdown
+                    label={`${t("employees:skill_type")} (${t("employees:optional")})`}
+                    data={SKILL_TYPE_OPTIONS}
+                    selected={
+                      SKILL_TYPE_OPTIONS.find(
+                        (o) => o.id === watch(`skills.${index}.skill_type`),
+                      ) || {}
+                    }
+                    setSelected={(v) =>
+                      setValue(`skills.${index}.skill_type`, v?.id || "")
+                    }
+                    name={`skills.${index}.skill_type`}
+                    register={register}
+                    setValue={setValue}
+                    trigger={trigger}
+                    valueKey="id"
+                    placeholder={t("employees:select")}
+                    classes="!h-11 !rounded-xl"
+                  />
                 </div>
               </div>
             ))}

@@ -12,7 +12,7 @@ import PhoneNumberInput from "components/PhoneNumberInput";
 import PaginatedSelectBox from "components/PaginatedSelectBox";
 import { erpGet, buildQuery } from "api/erpClient";
 import { erpUrls } from "global/config";
-import { activeInactiveOptions } from "global/constant";
+import { activeInactiveOptions, businessCategoryOptions } from "global/constant";
 import {
   createMerchantErp,
   updateMerchantErp,
@@ -23,18 +23,6 @@ import {
   fetchMerchantById,
   showCurrentMerchant,
 } from "store/slices/merchantSlice";
-
-const BUSINESS_CATEGORIES = [
-  { id: "Retail", title: "Retail" },
-  { id: "F&B", title: "Food & Beverage" },
-  { id: "E-Commerce", title: "E-Commerce" },
-  { id: "Healthcare", title: "Healthcare" },
-  { id: "Travel", title: "Travel" },
-  { id: "Education", title: "Education" },
-  { id: "Real Estate", title: "Real Estate" },
-  { id: "Technology", title: "Technology" },
-  { id: "Other", title: "Other" },
-];
 
 const AddMerchant = () => {
   const { t, i18n } = useTranslation();
@@ -51,7 +39,7 @@ const AddMerchant = () => {
   }, [dispatch, isEdit, id]);
 
   const [selStatus, setSelStatus] = useState(activeInactiveOptions[0]);
-  const [selCategory, setSelCategory] = useState(BUSINESS_CATEGORIES[0]);
+  const [selCategory, setSelCategory] = useState(businessCategoryOptions[0]);
   const [showChangePw, setShowChangePw] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   // Set at creation, then only ever moved forward via Record Payment —
@@ -233,13 +221,15 @@ const AddMerchant = () => {
       });
       const st = activeInactiveOptions.find((s) => s.id.toLowerCase() === existing.status);
       if (st) setSelStatus(st);
-      const cat = BUSINESS_CATEGORIES.find((c) => c.id === existing.businessCategory);
+      const cat = businessCategoryOptions.find((c) => c.id === existing.businessCategory);
       if (cat) setSelCategory(cat);
       setPortalExpiry(existing.portalExpiryDate ? String(existing.portalExpiryDate).slice(0, 10) : "");
       setThemeColor(existing.themeColor || "");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [existing, id, reset]);
+
+  const today = new Date().toISOString().split("T")[0];
 
   const onSubmit = async (data) => {
     if (!isEdit && data.password !== data.confirm_password) {
@@ -248,6 +238,22 @@ const AddMerchant = () => {
     }
     if (isEdit && showChangePw && data.password && data.password !== data.confirm_password) {
       toast.error(t("password_same"));
+      return;
+    }
+    if (!data.phone) {
+      toast.error(t("phone_number_required"));
+      return;
+    }
+    if (!countryId) {
+      toast.error(t("merchant:select_country", { defaultValue: "Select country" }));
+      return;
+    }
+    if (!cityId) {
+      toast.error(t("merchant:select_city", { defaultValue: "Select city" }));
+      return;
+    }
+    if (themeColor && !/^#?[0-9A-Fa-f]{6}$/.test(themeColor)) {
+      toast.error(t("merchant:invalid_theme_color", { defaultValue: "Enter a valid hex color (e.g. #3643AB)." }));
       return;
     }
 
@@ -340,7 +346,7 @@ const AddMerchant = () => {
               {isEdit && (
                 <FormInput label={t("merchant:code")} name="code" register={register} errors={errors} disabled />
               )}
-              <FormInput label={t("merchant:name")} name="name" register={register} errors={errors} required={t("merchant:name_required")} placeholder={t("merchant:name")} />
+              <FormInput label={t("merchant:name")} name="name" register={register} errors={errors} required={t("merchant:name_required")} placeholder={t("merchant:name")} pattern={/[a-zA-Z0-9\s.'&,-]/} minLength={2} maxLength={150} />
               <FormInput
                 label={t("merchant:email")}
                 name="email"
@@ -358,12 +364,14 @@ const AddMerchant = () => {
                 setValue={setValue}
                 trigger={trigger}
                 errors={errors}
+                required={t("phone_number_required")}
                 defPhone={existing?.phone}
                 labelClass="text-sm font-medium text-linkText mb-1"
               />
               <div>
-                <label className={labelCls}>{t("merchant:country")}</label>
                 <PaginatedSelectBox
+                  label={t("merchant:country")}
+                  required
                   loadOptions={loadCountryOptions}
                   value={countryId}
                   selectedOption={countryId ? { value: countryId, label: countryLabel } : null}
@@ -373,9 +381,10 @@ const AddMerchant = () => {
                 <input type="hidden" {...register("country")} />
               </div>
               <div>
-                <label className={labelCls}>{t("merchant:city")}</label>
                 <PaginatedSelectBox
                   key={countryId || "none"}
+                  label={t("merchant:city")}
+                  required
                   loadOptions={loadCityOptions}
                   value={cityId}
                   selectedOption={cityId ? { value: cityId, label: cityLabel } : null}
@@ -389,16 +398,20 @@ const AddMerchant = () => {
                 />
                 <input type="hidden" {...register("city")} />
               </div>
-              <FormInput label={t("merchant:address")} name="address" register={register} errors={errors} placeholder={t("merchant:address")} />
-              <FormInput label={t("merchant:tax_number")} name="taxNumber" register={register} errors={errors} placeholder="TAX-XXXXXXX" />
-              <FormInput label={t("merchant:website")} name="website" register={register} errors={errors} placeholder="https://example.com" />
+              <FormInput label={t("merchant:address")} name="address" register={register} errors={errors} placeholder={t("merchant:address")} pattern={/[a-zA-Z0-9\s.'-]/} minLength={5} maxLength={250} />
+              <FormInput label={t("merchant:tax_number")} name="taxNumber" register={register} errors={errors} placeholder="TAX-XXXXXXX" pattern={/[A-Za-z0-9-]/} minLength={3} maxLength={50} />
+              <FormInput label={t("merchant:website")} name="website" register={register} errors={errors} placeholder="https://example.com" pattern={/[a-zA-Z0-9:/.\-_?=&%]/} maxLength={200} />
+              <SelectDropdown
+                label={t("merchant:category")}
+                data={businessCategoryOptions}
+                selected={selCategory}
+                setSelected={setSelCategory}
+                hideClear
+              />
               <div>
-                <label className={labelCls}>{t("merchant:category")}</label>
-                <SelectDropdown data={BUSINESS_CATEGORIES} selected={selCategory} setSelected={setSelCategory} hideClear />
-              </div>
-              <div>
-                <label className={labelCls}>{t("merchant:currency")} *</label>
                 <PaginatedSelectBox
+                  label={t("merchant:currency")}
+                  required
                   loadOptions={loadCurrencyOptions}
                   value={currencyId}
                   selectedOption={currencyId ? { value: currencyId, label: currencyLabel } : null}
@@ -411,13 +424,14 @@ const AddMerchant = () => {
                 )}
               </div>
               <div>
-                <label className={labelCls}>{t("merchant:payment_expiry")}</label>
-                <input
+                <FormInput
+                  label={t("merchant:payment_expiry")}
                   type="date"
                   value={portalExpiry}
-                  onChange={(e) => setPortalExpiry(e.target.value)}
+                  onValueChange={setPortalExpiry}
+                  min={!isEdit ? today : undefined}
                   disabled={isEdit}
-                  className="w-full h-[46px] px-3 rounded-lg border border-slate-200 dark:border-white/20 bg-white dark:bg-white/10 text-sm text-slate-900 dark:text-white disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  inputClass="!h-[46px] !rounded-lg"
                 />
                 {isEdit && (
                   <p className="text-xs text-slate-400 dark:text-white/40 mt-1">
@@ -426,10 +440,13 @@ const AddMerchant = () => {
                 )}
               </div>
               {isEdit && (
-                <div>
-                  <label className={labelCls}>{t("merchant:status")}</label>
-                  <SelectDropdown data={activeInactiveOptions} selected={selStatus} setSelected={setSelStatus} hideClear />
-                </div>
+                <SelectDropdown
+                  label={t("merchant:status")}
+                  data={activeInactiveOptions}
+                  selected={selStatus}
+                  setSelected={setSelStatus}
+                  hideClear
+                />
               )}
               <div>
                 <label className={labelCls}>{t("merchant:theme_color", { defaultValue: "Theme color" })}</label>
@@ -440,11 +457,14 @@ const AddMerchant = () => {
                     onChange={(e) => setThemeColor(e.target.value.toUpperCase())}
                     className="h-10 w-14 rounded-md border border-slate-200 dark:border-white/20 bg-white dark:bg-white/10 p-1 cursor-pointer"
                   />
-                  <input
+                  <FormInput
                     value={themeColor}
-                    onChange={(e) => setThemeColor(e.target.value.toUpperCase())}
+                    onValueChange={(v) => setThemeColor((v || "").toUpperCase())}
                     placeholder={DEFAULT_THEME_COLOR}
-                    className="h-10 flex-1 rounded-md border border-slate-200 dark:border-white/20 bg-white dark:bg-white/10 px-3 text-sm focus:outline-0"
+                    pattern={/[#0-9A-Fa-f]/}
+                    maxLength={7}
+                    wrapperClass="flex-1"
+                    inputClass="!h-10 !rounded-md"
                   />
                   {themeColor && (
                     <button
@@ -523,8 +543,8 @@ const AddMerchant = () => {
             <h3 className={sectionTitle}>{t("merchant:admin_linkage")}</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
-                <label className={labelCls}>{t("merchant:linked_admin")}</label>
                 <PaginatedSelectBox
+                  label={t("merchant:linked_admin")}
                   loadOptions={loadAdminOptions}
                   value={selAdminId}
                   selectedOption={selAdminId ? { value: selAdminId, label: selAdminLabel } : null}

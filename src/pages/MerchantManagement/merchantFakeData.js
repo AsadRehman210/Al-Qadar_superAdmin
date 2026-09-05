@@ -188,23 +188,13 @@ export function deactivateMerchant(id) {
   return merchant;
 }
 
-import { activeInactiveOptions, billingPaymentPlanOptions } from "global/constant";
+import { activeInactiveOptions, billingPaymentPlanOptions, businessCategoryOptions } from "global/constant";
 
 export const MERCHANT_STATUS_OPTS = activeInactiveOptions;
 
 export const MERCHANT_PAYMENT_PLAN_OPTS = billingPaymentPlanOptions;
 
-export const BUSINESS_CATEGORIES = [
-  { id: "Retail",      title: "Retail" },
-  { id: "F&B",         title: "Food & Beverage" },
-  { id: "E-Commerce",  title: "E-Commerce" },
-  { id: "Healthcare",  title: "Healthcare" },
-  { id: "Travel",      title: "Travel" },
-  { id: "Education",   title: "Education" },
-  { id: "Real Estate", title: "Real Estate" },
-  { id: "Technology",  title: "Technology" },
-  { id: "Other",       title: "Other" },
-];
+export const BUSINESS_CATEGORIES = businessCategoryOptions;
 
 import { billingPaymentMethodOptions } from "global/constant";
 export const PAYMENT_METHOD_OPTS = billingPaymentMethodOptions;

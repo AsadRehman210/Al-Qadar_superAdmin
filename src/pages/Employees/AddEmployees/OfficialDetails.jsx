@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useFormContext } from "react-hook-form";
 import { useTranslation } from "react-i18next";
+import { toast } from "react-toastify";
+import moment from "moment";
 import FormInput from "components/FormInput";
 import SelectDropdown from "components/SelectDropdown";
 import Datepicker from "components/Datepicker";
@@ -131,6 +133,13 @@ const OfficialDetails = ({ setSelectedIndex, setValidValues }) => {
       ? [...STEP_FIELDS, lifecycleField]
       : STEP_FIELDS;
     const valid = await trigger(fieldsToValidate);
+    if (lifecycleField && selJoin) {
+      const lifeVal = LIFECYCLE_DATE_STATE[lifecycleField][0];
+      if (lifeVal && !moment(lifeVal, "DD-MM-YYYY").isAfter(moment(selJoin, "DD-MM-YYYY"), "day")) {
+        toast.error(t("employees:lifecycle_after_joining", "This date must be after the joining date"));
+        return;
+      }
+    }
     if (valid) {
       setValidValues(2);
       setSelectedIndex(2);
@@ -212,6 +221,9 @@ const OfficialDetails = ({ setSelectedIndex, setValidValues }) => {
           register={register}
           errors={errors}
           defaultValue="Riyadh HQ"
+          pattern={/[a-zA-Z0-9\s.'-]/}
+          minLength={2}
+          maxLength={100}
         />
         <SelectDropdown
           label={t("employees:employment_type")}
@@ -240,6 +252,8 @@ const OfficialDetails = ({ setSelectedIndex, setValidValues }) => {
               setSelected={LIFECYCLE_DATE_STATE[lifecycleField][1]}
               isDefaultSelection={false}
               required
+              min={selJoin ? moment(selJoin, "DD-MM-YYYY").add(1, "day").format("DD-MM-YYYY") : undefined}
+              minErrorMessage={t("employees:lifecycle_after_joining", "This date must be after the joining date")}
             />
           </div>
         )}

@@ -12,6 +12,9 @@ const PaginatedSelectBox = ({
   disabled,
   placeholder = "Select an option",
   pageSize = 20,
+  label,
+  required,
+  labelClass,
 }) => {
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState("bottom");
@@ -119,6 +122,12 @@ const PaginatedSelectBox = ({
 
   return (
     <div ref={rootRef} className={`relative ${open ? "z-[99999]" : ""}`}>
+      {label ? (
+        <label className={`text-sm text-linkText font-medium mb-1 block ${labelClass || ""}`}>
+          {label}
+          {required ? <span className="text-[#EC1212]"> *</span> : null}
+        </label>
+      ) : null}
       <button
         ref={triggerRef}
         type="button"

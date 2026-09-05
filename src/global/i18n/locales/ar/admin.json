@@ -82,5 +82,9 @@
   "delete_admin": "حذف المسؤول",
   "confirm_delete": "حذف هذا المسؤول؟ لا يمكن التراجع عن هذا الإجراء.",
   "confirm_delete_has_merchants": "هذا المسؤول لا يزال يدير {{count}} تاجر/تجار. أعد تعيينهم أو احذفهم أولاً.",
-  "delete_success": "تم حذف المسؤول بنجاح"
+  "delete_success": "تم حذف المسؤول بنجاح",
+  "unlock_opening_stock": "إلغاء قفل المخزون الافتتاحي",
+  "unlock_opening_stock_hint": "استورد هذا المسؤول المخزون الافتتاحي مسبقاً. إلغاء القفل يتيح تشغيل استيراد Excel مرة أخرى.",
+  "opening_stock_unlocked": "تم إلغاء قفل استيراد المخزون الافتتاحي.",
+  "opening_imported_on": "تم الاستيراد في {{date}}"
 }

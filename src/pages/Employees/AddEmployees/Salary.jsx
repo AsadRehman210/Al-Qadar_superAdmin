@@ -2,6 +2,8 @@
 import { useFormContext } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
+import { toast } from "react-toastify";
+import moment from "moment";
 import FormInput from "components/FormInput";
 import SelectDropdown from "components/SelectDropdown";
 import Datepicker from "components/Datepicker";
@@ -56,8 +58,15 @@ const Salary = ({ setSelectedIndex }) => {
     return Array.from(value).filter((f) => f instanceof File);
   };
 
-  const onSubmit = (e) => {
+  const onSubmit = async (e) => {
     e.preventDefault();
+    const salaryValid = await trigger(["basic_salary", "bank_name", "branch_name", "account_no"]);
+    if (!salaryValid) return;
+    if (selEffectiveFrom && selEffectiveTo
+      && moment(selEffectiveTo, "DD-MM-YYYY").isBefore(moment(selEffectiveFrom, "DD-MM-YYYY"))) {
+      toast.error(t("employees:effective_to_after_from", "Effective to must be on or after effective from"));
+      return;
+    }
     const formData = getValues();
     // File inputs don't carry a displayable URL — turn selected files into
     // preview URLs, otherwise store null so downstream views render an
@@ -113,6 +122,11 @@ const Salary = ({ setSelectedIndex }) => {
               register={register}
               errors={errors}
               defaultValue={15000}
+              required
+              min={0.01}
+              decimal
+              decimalPlaces={3}
+              maxLength={10}
             />
             <div>
               <label className="text-sm text-linkText font-medium leading-6 mb-1 flex items-center">
@@ -313,6 +327,9 @@ const Salary = ({ setSelectedIndex }) => {
               register={register}
               errors={errors}
               defaultValue="Al Rajhi Bank"
+              pattern={/[a-zA-Z\s.'-]/}
+              minLength={2}
+              maxLength={100}
             />
             <FormInput
               label={t("employees:branch_name")}
@@ -320,6 +337,9 @@ const Salary = ({ setSelectedIndex }) => {
               register={register}
               errors={errors}
               defaultValue="Main Branch – Riyadh"
+              pattern={/[a-zA-Z0-9\s.'-]/}
+              minLength={2}
+              maxLength={100}
             />
             <FormInput
               label={t("employees:branch_code")}
@@ -334,6 +354,9 @@ const Salary = ({ setSelectedIndex }) => {
               register={register}
               errors={errors}
               defaultValue="****1234"
+              pattern={/[0-9]/}
+              minLength={8}
+              maxLength={34}
             />
             <FormInput
               label={t("employees:ifsc")}
@@ -401,6 +424,8 @@ const Salary = ({ setSelectedIndex }) => {
                 selected={selEffectiveTo}
                 setSelected={setSelEffectiveTo}
                 isDefaultSelection={false}
+                min={selEffectiveFrom || undefined}
+                minErrorMessage={t("employees:effective_to_after_from", "Effective to must be on or after effective from")}
               />
             </div>
           </div>

@@ -124,18 +124,14 @@ const AddAssetCategory = () => {
                 placeholder=""
               />
             </div>
-            <div>
-              <label className="text-sm font-medium text-linkText mb-1 block">
-                {t("asset:status")}
-              </label>
-              <SelectDropdown
-                data={STATUS_OPTS}
-                selected={selStatus}
-                setSelected={setSelStatus}
-                hideClear
-                classes="!h-[46px] !rounded-lg"
-              />
-            </div>
+            <SelectDropdown
+              label={t("asset:status")}
+              data={STATUS_OPTS}
+              selected={selStatus}
+              setSelected={setSelStatus}
+              hideClear
+              classes="!h-[46px] !rounded-lg"
+            />
           </div>
 
           <div className="flex flex-wrap gap-3 justify-end mt-7 pt-6 border-t border-slate-200 dark:border-white/20">

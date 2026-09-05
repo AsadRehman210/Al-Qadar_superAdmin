@@ -1,16 +1,28 @@
 import { store } from "store";
 import { clearLoginData } from "store/slices/uniqueSlice";
+import { LEGACY_WILDCARD_PERMISSIONS, hrefViewPermission } from "global/rafeeqiRoles";
 import i18n from "i18next";
 
-// Function to check for user roles — this portal has a single role
-// (Super Admin), so any authenticated session passes every check. Kept as
-// a real function (rather than inlining `true` everywhere) so granular
-// per-module permissions can be layered in later without touching callers.
-export const checkRoleAuth = () => {
+// Permission check. The Super Admin Account owner (is_default_user /
+// is_super_admin) always passes. A sub-user is gated by the permission keys
+// their Role grants (login response `account.permissions`, mirrored into
+// `state.unique.userRoles`). A call with no key is a bare "authenticated
+// session?" guard used by older pages — it passes for any logged-in user;
+// the sidebar (keyed) and the backend (per-module) do the real enforcement.
+export const checkRoleAuth = (role) => {
   const state = store.getState();
   const userData = state.unique.userData;
-  return Boolean(userData?.is_super_admin);
+  const userRoles = state.unique.userRoles || [];
+
+  if (userData?.is_default_user || userData?.is_super_admin) return true;
+  if (!role) return Boolean(userData && Object.keys(userData).length);
+
+  const roles = role?.includes?.(",") ? role.split(",") : [role];
+  if (roles.every((r) => LEGACY_WILDCARD_PERMISSIONS.has(r))) return true;
+  return roles.some((r) => userRoles.includes(r));
 };
+
+export { hrefViewPermission };
 
 export const logOut = (navigate, isExpire = true) => {
   store.dispatch(clearLoginData({ navigate, isExpire }));

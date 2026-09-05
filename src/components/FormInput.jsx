@@ -63,6 +63,8 @@ export default function FormInput({
   // existing password already is (which may predate the policy). Login
   // passes this true so it only enforces "not empty", not the pattern.
   skipPasswordStrength = false,
+  value: controlledValue,
+  wrapperClass,
 }) {
   const { t, i18n } = useTranslation();
   const isRTL = i18n.language === "ar";
@@ -292,7 +294,7 @@ export default function FormInput({
   };
 
   const getErrorMessage = () => {
-    const nameParts = name?.split(/[[\].]+/).filter(Boolean);
+    const nameParts = name?.split(/[[\].]+/)?.filter(Boolean) || [];
     let error = errors;
     for (const part of nameParts) {
       error = error?.[part];
@@ -306,7 +308,11 @@ export default function FormInput({
     return error?.message;
   };
 
-  const { onBlur: rhfOnBlur, ...registerRest } = register(name, {
+  const isControlled = typeof register !== "function";
+
+  const registered = isControlled
+    ? { onBlur: () => {} }
+    : register(name, {
     required,
     validate: (value) => {
       if (name === "password" && getValues && getValues(name) !== "********" && !skipPasswordStrength) {
@@ -325,12 +331,13 @@ export default function FormInput({
       return true;
     },
   });
+  const { onBlur: rhfOnBlur, ...registerRest } = registered;
 
   const isSignedIntValidate =
     validate instanceof RegExp && validate.toString() === "/^[-+]?\\d+$/";
 
   return (
-    <div className="grow">
+    <div className={wrapperClass || "grow"}>
       {label ? (
         <label
           className={`text-sm text-linkText font-medium leading-6 mb-1 flex items-center ${
@@ -394,10 +401,10 @@ export default function FormInput({
           } p-[11px_16px] w-full text-para font-medium disabled:cursor-not-allowed ${
             errors && errors[name] ? "border-red" : ""
           }`}
-          {...registerRest}
+          {...(isControlled ? {} : registerRest)}
           onBlur={(e) => {
             handleInput(e);
-            rhfOnBlur(e);
+            if (!isControlled) rhfOnBlur(e);
           }}
           id={name}
           autoComplete={name === "password" ? "new-password" : "on"}
@@ -410,8 +417,14 @@ export default function FormInput({
           max={max || null}
           step={step || null}
           maxLength={maxLength || null}
-          defaultValue={defaultValue || ""}
-          value={name === "iban" ? IBAN.printFormat(iban, " ") : undefined}
+          defaultValue={isControlled ? undefined : defaultValue || ""}
+          value={
+            name === "iban"
+              ? IBAN.printFormat(iban, " ")
+              : isControlled
+                ? controlledValue ?? ""
+                : undefined
+          }
         />
         {type === "password" && (
           <div

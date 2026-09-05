@@ -6,6 +6,7 @@ import { FiArrowLeft, FiArrowRight } from "react-icons/fi";
 import { toast } from "react-toastify";
 import Button from "components/Button";
 import FormInput from "components/FormInput";
+import FormTextarea from "components/FormTextarea";
 import SelectDropdown from "components/SelectDropdown";
 import { checkRoleAuth } from "global/helper";
 import {
@@ -121,25 +122,36 @@ const AddAsset = () => {
               <FormInput label={t("asset:asset_tag")} name="assetTag" register={register} placeholder="AST-2025-001" />
               <FormInput label={t("asset:asset_name")} name="name" register={register} required />
               <div className="md:col-span-2">
-                <label className="text-sm font-medium text-linkText mb-1 block">{t("asset:category")}</label>
-                <SelectDropdown data={categoryOpts} selected={selCategory}
+                <SelectDropdown
+                  label={t("asset:category")}
+                  data={categoryOpts}
+                  selected={selCategory}
                   setSelected={(opt) => { setSelCategory(opt || {}); setValue("categoryId", opt?.id ?? ""); }}
-                  placeholder={t("asset:select_category")} hideClear classes="!h-[46px] !rounded-lg" />
+                  placeholder={t("asset:select_category")}
+                  hideClear
+                  classes="!h-[46px] !rounded-lg"
+                />
               </div>
               <FormInput label={t("asset:serial_number")} name="serialNumber" register={register} />
               <FormInput label={t("asset:location")} name="location" register={register} />
               <FormInput label={t("asset:purchase_date")} name="purchaseDate" type="date" register={register} />
               <FormInput label={t("asset:warranty_until")} name="warrantyUntil" type="date" register={register} />
-              <div>
-                <label className="text-sm font-medium text-linkText mb-1 block">{t("asset:status")}</label>
-                <SelectDropdown data={STATUS_OPTS} selected={selStatus} setSelected={setSelStatus} hideClear classes="!h-[46px] !rounded-lg" />
-              </div>
+              <SelectDropdown
+                label={t("asset:status")}
+                data={STATUS_OPTS}
+                selected={selStatus}
+                setSelected={setSelStatus}
+                hideClear
+                classes="!h-[46px] !rounded-lg"
+              />
               <FormInput label={t("asset:currency")} name="currency" register={register} placeholder="SAR" />
-              <div className="md:col-span-2">
-                <label className="text-sm font-medium text-linkText mb-1 block">{t("asset:notes")}</label>
-                <textarea {...register("notes")} rows={3}
-                  className="w-full rounded-lg border border-[#E0E5F2] bg-white px-3 py-2 text-sm text-black focus:border-[#ffba32] focus:outline-0 dark:bg-white/10 dark:border-white/20 dark:text-white" />
-              </div>
+              <FormTextarea
+                wrapperClass="md:col-span-2"
+                label={t("asset:notes")}
+                name="notes"
+                register={register}
+                rows={3}
+              />
             </div>
           </div>
 
@@ -149,10 +161,14 @@ const AddAsset = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
               <FormInput label={t("asset:purchase_cost")} name="purchaseCost" type="number" register={register} placeholder="0" />
               <FormInput label={t("asset:current_value")} name="currentValue" type="number" register={register} placeholder="0" />
-              <div>
-                <label className="text-sm font-medium text-linkText mb-1 block">{t("asset:depr_method")}</label>
-                <SelectDropdown data={DEPR_METHOD_OPTS} selected={selDeprMethod} setSelected={setSelDeprMethod} hideClear classes="!h-[46px] !rounded-lg" />
-              </div>
+              <SelectDropdown
+                label={t("asset:depr_method")}
+                data={DEPR_METHOD_OPTS}
+                selected={selDeprMethod}
+                setSelected={setSelDeprMethod}
+                hideClear
+                classes="!h-[46px] !rounded-lg"
+              />
               <FormInput label={t("asset:useful_life")} name="usefulLifeYears" type="number" register={register} placeholder="5" />
               <FormInput label={t("asset:salvage_value")} name="salvageValue" type="number" register={register} placeholder="0" />
             </div>

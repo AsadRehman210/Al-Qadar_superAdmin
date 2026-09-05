@@ -14,6 +14,11 @@ import ToastWrapper from "./components/ToastWrapper";
 const Login = lazy(() => import("pages/Auth/Login"));
 const ForgetPassword = lazy(() => import("pages/Auth/ForgetPassword"));
 const Dashboard = lazy(() => import("pages/Dashboard"));
+const Roles = lazy(() => import("pages/Roles"));
+const AddRole = lazy(() => import("pages/Roles/AddRole"));
+const AccessUsers = lazy(() => import("pages/Users"));
+const AddAccessUser = lazy(() => import("pages/Users/AddUser"));
+const AccessUserDetail = lazy(() => import("pages/Users/UserDetail"));
 
 const AdminManagement = lazy(() => import("pages/AdminManagement"));
 const AddAdmin = lazy(() => import("pages/AdminManagement/AddAdmin"));
@@ -59,7 +64,7 @@ const ProductVariants = lazy(() => import("pages/Inventory/Variants"));
 const AddVariant = lazy(() => import("pages/Inventory/Variants/AddVariant"));
 const VariantDetail = lazy(() => import("pages/Inventory/Variants/VariantDetail"));
 const InventoryStock = lazy(() => import("pages/Inventory/Stock"));
-const StockAdjust = lazy(() => import("pages/Inventory/Stock/StockAdjust"));
+const OpeningStockImport = lazy(() => import("pages/Inventory/Stock/OpeningImport"));
 const Production = lazy(() => import("pages/Inventory/Production"));
 const AddProductionOrder = lazy(() => import("pages/Inventory/Production/AddProductionOrder"));
 const ProductionDetail = lazy(() => import("pages/Inventory/Production/ProductionDetail"));
@@ -121,6 +126,13 @@ function Router() {
             <Route element={<RequireAuth />}>
             <Route element={<LayoutDashboard />}>
               <Route path="dashboard" element={<Dashboard />} />
+              <Route path="roles" element={<Roles />} />
+              <Route path="roles/add" element={<AddRole />} />
+              <Route path="roles/edit/:id" element={<AddRole />} />
+              <Route path="users" element={<AccessUsers />} />
+              <Route path="users/add" element={<AddAccessUser />} />
+              <Route path="users/edit/:id" element={<AddAccessUser />} />
+              <Route path="users/detail/:id" element={<AccessUserDetail />} />
 
               <Route path="admin-management" element={<AdminManagement />} />
               <Route path="admin-management/add" element={<AddAdmin />} />
@@ -176,7 +188,7 @@ function Router() {
               <Route path="inventory/variants/edit/:id" element={<AddVariant />} />
               <Route path="inventory/variants/detail/:id" element={<VariantDetail />} />
               <Route path="inventory/stock" element={<InventoryStock />} />
-              <Route path="inventory/stock/adjust" element={<StockAdjust />} />
+              <Route path="inventory/stock/opening-import" element={<OpeningStockImport />} />
               <Route path="inventory/production" element={<Production />} />
               <Route path="inventory/production/add" element={<AddProductionOrder />} />
               <Route path="inventory/production/edit/:id" element={<AddProductionOrder />} />

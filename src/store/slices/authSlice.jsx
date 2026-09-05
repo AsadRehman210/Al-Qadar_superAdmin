@@ -1,7 +1,7 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import { erpUrls } from "global/config";
 import { erpPost } from "api/erpClient";
-import { addToken, addUserData, clearUserData } from "./uniqueSlice";
+import { addToken, addUserData, clearUserData, addUserRoles } from "./uniqueSlice";
 
 // Real ERP login (D:/start/backend). `portal: "super_admin"` rejects
 // credentials for any other role (backend's MSG_PORTAL_MISMATCH), so an
@@ -15,6 +15,7 @@ export const loginErp = createAsyncThunk(
     }
     dispatch(addToken(response.result.token));
     dispatch(addUserData(response.result.account));
+    dispatch(addUserRoles(response.result.account?.permissions || []));
     return response.result;
   },
 );

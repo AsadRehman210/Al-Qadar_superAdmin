@@ -8,6 +8,7 @@ import { toast } from "react-toastify";
 import QRCode from "qrcode";
 import { Tab, TabGroup, TabList, TabPanel, TabPanels } from "@headlessui/react";
 import Button from "components/Button";
+import FormInput from "components/FormInput";
 import SelectDropdown from "components/SelectDropdown";
 import { FAKE_EMPLOYEES } from "pages/Employees/employeesFakeData";
 import { checkRoleAuth } from "global/helper";
@@ -306,26 +307,38 @@ const AssetDetail = () => {
                   {showTransferForm && (
                     <div className="mb-5 p-5 rounded-2xl border-2 border-teal-200 dark:border-teal-500/30 bg-white dark:bg-white/5 space-y-3">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div className="sm:col-span-2">
-                          <label className="text-xs font-medium text-linkText block mb-1">{t("asset:new_location")} *</label>
-                          <input value={transfer.location} onChange={(e) => setTransfer((p) => ({ ...p, location: e.target.value }))}
-                            className="w-full h-9 rounded-lg border border-slate-200 dark:border-white/20 bg-white dark:bg-white/10 px-3 text-sm focus:outline-0 focus:border-teal-500" />
-                        </div>
-                        <div>
-                          <label className="text-xs font-medium text-linkText block mb-1">{t("asset:transfer_date")}</label>
-                          <input type="date" value={transfer.date} onChange={(e) => setTransfer((p) => ({ ...p, date: e.target.value }))}
-                            className="w-full h-9 rounded-lg border border-slate-200 dark:border-white/20 bg-white dark:bg-white/10 px-3 text-sm focus:outline-0 focus:border-teal-500" />
-                        </div>
-                        <div>
-                          <label className="text-xs font-medium text-linkText block mb-1">{t("asset:moved_by")}</label>
-                          <input value={transfer.movedBy} onChange={(e) => setTransfer((p) => ({ ...p, movedBy: e.target.value }))}
-                            className="w-full h-9 rounded-lg border border-slate-200 dark:border-white/20 bg-white dark:bg-white/10 px-3 text-sm focus:outline-0 focus:border-teal-500" />
-                        </div>
-                        <div className="sm:col-span-2">
-                          <label className="text-xs font-medium text-linkText block mb-1">{t("asset:transfer_notes")}</label>
-                          <input value={transfer.notes} onChange={(e) => setTransfer((p) => ({ ...p, notes: e.target.value }))}
-                            className="w-full h-9 rounded-lg border border-slate-200 dark:border-white/20 bg-white dark:bg-white/10 px-3 text-sm focus:outline-0 focus:border-teal-500" />
-                        </div>
+                        <FormInput
+                          wrapperClass="sm:col-span-2"
+                          label={t("asset:new_location")}
+                          labelClass="!text-xs"
+                          required
+                          value={transfer.location}
+                          onValueChange={(v) => setTransfer((p) => ({ ...p, location: v }))}
+                          inputClass="!h-9 !rounded-lg"
+                        />
+                        <FormInput
+                          label={t("asset:transfer_date")}
+                          labelClass="!text-xs"
+                          type="date"
+                          value={transfer.date}
+                          onValueChange={(v) => setTransfer((p) => ({ ...p, date: v }))}
+                          inputClass="!h-9 !rounded-lg"
+                        />
+                        <FormInput
+                          label={t("asset:moved_by")}
+                          labelClass="!text-xs"
+                          value={transfer.movedBy}
+                          onValueChange={(v) => setTransfer((p) => ({ ...p, movedBy: v }))}
+                          inputClass="!h-9 !rounded-lg"
+                        />
+                        <FormInput
+                          wrapperClass="sm:col-span-2"
+                          label={t("asset:transfer_notes")}
+                          labelClass="!text-xs"
+                          value={transfer.notes}
+                          onValueChange={(v) => setTransfer((p) => ({ ...p, notes: v }))}
+                          inputClass="!h-9 !rounded-lg"
+                        />
                       </div>
                       <div className="flex gap-2">
                         <Button type="button" title={t("asset:confirm_transfer")} onClick={handleTransfer}
@@ -464,20 +477,30 @@ const AssetDetail = () => {
                   <div className="mb-5 p-5 rounded-2xl border-2 border-teal-200 dark:border-teal-500/30 bg-white dark:bg-white/5 space-y-3">
                     <h4 className="font-semibold text-slate-800 dark:text-white">{t("asset:assign_to_employee")}</h4>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="text-xs font-medium text-linkText block mb-1">{t("asset:employee")} *</label>
-                        <SelectDropdown data={empOptions} selected={assignEmp} setSelected={setAssignEmp} />
-                      </div>
-                      <div>
-                        <label className="text-xs font-medium text-linkText block mb-1">{t("asset:assignment_date")}</label>
-                        <input type="date" value={assignDate} onChange={(e) => setAssignDate(e.target.value)}
-                          className="w-full h-10 rounded-lg border border-slate-200 dark:border-white/20 bg-white dark:bg-white/10 px-3 text-sm focus:outline-0 focus:border-teal-500" />
-                      </div>
-                      <div className="sm:col-span-2">
-                        <label className="text-xs font-medium text-linkText block mb-1">{t("asset:notes")}</label>
-                        <input value={assignNotes} onChange={(e) => setAssignNotes(e.target.value)}
-                          className="w-full h-9 rounded-lg border border-slate-200 dark:border-white/20 bg-white dark:bg-white/10 px-3 text-sm focus:outline-0 focus:border-teal-500" />
-                      </div>
+                      <SelectDropdown
+                        label={t("asset:employee")}
+                        labelClass="!text-xs"
+                        required
+                        data={empOptions}
+                        selected={assignEmp}
+                        setSelected={setAssignEmp}
+                      />
+                      <FormInput
+                        label={t("asset:assignment_date")}
+                        labelClass="!text-xs"
+                        type="date"
+                        value={assignDate}
+                        onValueChange={setAssignDate}
+                        inputClass="!h-10 !rounded-lg"
+                      />
+                      <FormInput
+                        wrapperClass="sm:col-span-2"
+                        label={t("asset:notes")}
+                        labelClass="!text-xs"
+                        value={assignNotes}
+                        onValueChange={setAssignNotes}
+                        inputClass="!h-9 !rounded-lg"
+                      />
                     </div>
                     <div className="flex gap-2">
                       <Button type="button" title={t("asset:confirm_assign")} onClick={handleAssign} disabled={!assignEmp}
@@ -493,16 +516,21 @@ const AssetDetail = () => {
                   <div className="mb-5 p-5 rounded-2xl border-2 border-amber-200 dark:border-amber-500/30 bg-white dark:bg-white/5 space-y-3">
                     <h4 className="font-semibold text-slate-800 dark:text-white">{t("asset:return_asset")}</h4>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="text-xs font-medium text-linkText block mb-1">{t("asset:return_date")}</label>
-                        <input type="date" value={returnDate} onChange={(e) => setReturnDate(e.target.value)}
-                          className="w-full h-10 rounded-lg border border-slate-200 dark:border-white/20 bg-white dark:bg-white/10 px-3 text-sm focus:outline-0 focus:border-amber-400" />
-                      </div>
-                      <div>
-                        <label className="text-xs font-medium text-linkText block mb-1">{t("asset:return_notes")}</label>
-                        <input value={returnNotes} onChange={(e) => setReturnNotes(e.target.value)}
-                          className="w-full h-10 rounded-lg border border-slate-200 dark:border-white/20 bg-white dark:bg-white/10 px-3 text-sm focus:outline-0 focus:border-amber-400" />
-                      </div>
+                      <FormInput
+                        label={t("asset:return_date")}
+                        labelClass="!text-xs"
+                        type="date"
+                        value={returnDate}
+                        onValueChange={setReturnDate}
+                        inputClass="!h-10 !rounded-lg"
+                      />
+                      <FormInput
+                        label={t("asset:return_notes")}
+                        labelClass="!text-xs"
+                        value={returnNotes}
+                        onValueChange={setReturnNotes}
+                        inputClass="!h-10 !rounded-lg"
+                      />
                     </div>
                     <div className="flex gap-2">
                       <Button type="button" title={t("asset:confirm_return")} onClick={handleReturn}
@@ -563,35 +591,47 @@ const AssetDetail = () => {
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                       {[
                         { label: t("asset:maint_date"), type: "date", field: "date" },
-                        { label: t("asset:maint_cost"), type: "number", field: "cost" },
+                        { label: t("asset:maint_cost"), type: "text", field: "cost" },
                         { label: t("asset:maint_vendor"), type: "text", field: "vendor" },
                         { label: t("asset:next_maintenance"), type: "date", field: "nextMaintenanceDate" },
                       ].map(({ label, type, field }) => (
-                        <div key={field}>
-                          <label className="text-xs font-medium text-linkText block mb-1">{label}</label>
-                          <input type={type} value={maint[field] || ""} onChange={(e) => setMaint((p) => ({ ...p, [field]: e.target.value }))}
-                            className="w-full h-9 rounded-lg border border-slate-200 dark:border-white/20 bg-white dark:bg-white/10 px-3 text-sm focus:outline-0 focus:border-teal-500" />
-                        </div>
+                        <FormInput
+                          key={field}
+                          label={label}
+                          labelClass="!text-xs"
+                          type={type}
+                          value={maint[field] || ""}
+                          onValueChange={(v) => setMaint((p) => ({ ...p, [field]: v }))}
+                          inputClass="!h-9 !rounded-lg"
+                        />
                       ))}
-                      <div>
-                        <label className="text-xs font-medium text-linkText block mb-1">{t("asset:maint_type")}</label>
-                        <select value={maint.type} onChange={(e) => setMaint((p) => ({ ...p, type: e.target.value }))}
-                          className="w-full h-9 rounded-lg border border-slate-200 dark:border-white/20 bg-white dark:bg-white/10 px-3 text-sm focus:outline-0 focus:border-teal-500">
-                          {MAINT_TYPES.map((x) => <option key={x}>{x}</option>)}
-                        </select>
-                      </div>
-                      <div>
-                        <label className="text-xs font-medium text-linkText block mb-1">{t("asset:maint_status")}</label>
-                        <select value={maint.status} onChange={(e) => setMaint((p) => ({ ...p, status: e.target.value }))}
-                          className="w-full h-9 rounded-lg border border-slate-200 dark:border-white/20 bg-white dark:bg-white/10 px-3 text-sm focus:outline-0 focus:border-teal-500">
-                          {MAINT_STATUS.map((x) => <option key={x}>{x}</option>)}
-                        </select>
-                      </div>
-                      <div className="sm:col-span-2 lg:col-span-3">
-                        <label className="text-xs font-medium text-linkText block mb-1">{t("asset:description")} *</label>
-                        <input value={maint.description} onChange={(e) => setMaint((p) => ({ ...p, description: e.target.value }))}
-                          className="w-full h-9 rounded-lg border border-slate-200 dark:border-white/20 bg-white dark:bg-white/10 px-3 text-sm focus:outline-0 focus:border-teal-500" />
-                      </div>
+                      <SelectDropdown
+                        label={t("asset:maint_type")}
+                        labelClass="!text-xs"
+                        data={MAINT_TYPES.map((x) => ({ id: x, title: x }))}
+                        selected={{ id: maint.type, title: maint.type }}
+                        setSelected={(opt) => setMaint((p) => ({ ...p, type: opt?.id ?? MAINT_TYPES[0] }))}
+                        hideClear
+                        classes="!h-9 !rounded-lg"
+                      />
+                      <SelectDropdown
+                        label={t("asset:maint_status")}
+                        labelClass="!text-xs"
+                        data={MAINT_STATUS.map((x) => ({ id: x, title: x }))}
+                        selected={{ id: maint.status, title: maint.status }}
+                        setSelected={(opt) => setMaint((p) => ({ ...p, status: opt?.id ?? MAINT_STATUS[0] }))}
+                        hideClear
+                        classes="!h-9 !rounded-lg"
+                      />
+                      <FormInput
+                        wrapperClass="sm:col-span-2 lg:col-span-3"
+                        label={t("asset:description")}
+                        labelClass="!text-xs"
+                        required
+                        value={maint.description}
+                        onValueChange={(v) => setMaint((p) => ({ ...p, description: v }))}
+                        inputClass="!h-9 !rounded-lg"
+                      />
                     </div>
                     <div className="flex gap-2 pt-1">
                       <Button type="button" title={t("save")} onClick={handleAddMaint} disabled={!maint.description}
@@ -654,20 +694,27 @@ const AssetDetail = () => {
                         { label: t("asset:insurer"),          field: "provider",       type: "text" },
                         { label: t("asset:policy_start"),     field: "startDate",      type: "date" },
                         { label: t("asset:policy_expiry"),    field: "expiryDate",     type: "date" },
-                        { label: t("asset:premium_amount"),   field: "premiumAmount",  type: "number" },
-                        { label: t("asset:coverage_amount"),  field: "coverageAmount", type: "number" },
+                        { label: t("asset:premium_amount"),   field: "premiumAmount",  type: "text" },
+                        { label: t("asset:coverage_amount"),  field: "coverageAmount", type: "text" },
                       ].map(({ label, field, type }) => (
-                        <div key={field}>
-                          <label className="text-xs font-medium text-linkText block mb-1">{label}</label>
-                          <input type={type} value={ins[field] || ""} onChange={(e) => setIns((p) => ({ ...p, [field]: e.target.value }))}
-                            className="w-full h-9 rounded-lg border border-slate-200 dark:border-white/20 bg-white dark:bg-white/10 px-3 text-sm focus:outline-0 focus:border-teal-500" />
-                        </div>
+                        <FormInput
+                          key={field}
+                          label={label}
+                          labelClass="!text-xs"
+                          type={type}
+                          value={ins[field] || ""}
+                          onValueChange={(v) => setIns((p) => ({ ...p, [field]: v }))}
+                          inputClass="!h-9 !rounded-lg"
+                        />
                       ))}
-                      <div className="sm:col-span-2 lg:col-span-3">
-                        <label className="text-xs font-medium text-linkText block mb-1">{t("asset:notes")}</label>
-                        <input value={ins.notes || ""} onChange={(e) => setIns((p) => ({ ...p, notes: e.target.value }))}
-                          className="w-full h-9 rounded-lg border border-slate-200 dark:border-white/20 bg-white dark:bg-white/10 px-3 text-sm focus:outline-0 focus:border-teal-500" />
-                      </div>
+                      <FormInput
+                        wrapperClass="sm:col-span-2 lg:col-span-3"
+                        label={t("asset:notes")}
+                        labelClass="!text-xs"
+                        value={ins.notes || ""}
+                        onValueChange={(v) => setIns((p) => ({ ...p, notes: v }))}
+                        inputClass="!h-9 !rounded-lg"
+                      />
                     </div>
                     <div className="flex gap-2">
                       <Button type="button" title={t("save")} onClick={handleSaveInsurance}
@@ -728,13 +775,15 @@ const AssetDetail = () => {
                 {showDocForm && (
                   <div className="mb-6 p-5 rounded-2xl border-2 border-teal-200 dark:border-teal-500/30 bg-white dark:bg-white/5 space-y-3">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="text-xs font-medium text-linkText block mb-1">{t("asset:document_type")}</label>
-                        <select value={docType} onChange={(e) => setDocType(e.target.value)}
-                          className="w-full h-9 rounded-lg border border-slate-200 dark:border-white/20 bg-white dark:bg-white/10 px-3 text-sm focus:outline-0 focus:border-teal-500">
-                          {DOC_TYPES.map((x) => <option key={x}>{x}</option>)}
-                        </select>
-                      </div>
+                      <SelectDropdown
+                        label={t("asset:document_type")}
+                        labelClass="!text-xs"
+                        data={DOC_TYPES.map((x) => ({ id: x, title: x }))}
+                        selected={{ id: docType, title: docType }}
+                        setSelected={(opt) => setDocType(opt?.id ?? DOC_TYPES[0])}
+                        hideClear
+                        classes="!h-9 !rounded-lg"
+                      />
                       <div>
                         <label className="text-xs font-medium text-linkText block mb-1">{t("asset:document_file")} *</label>
                         <input type="file" onChange={(e) => setDocFile(e.target.files?.[0] || null)}
@@ -811,27 +860,37 @@ const AssetDetail = () => {
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                       {[
                         { label: t("asset:disposal_date"),   field: "date",        type: "date" },
-                        { label: t("asset:sale_price"),       field: "salePrice",   type: "number" },
+                        { label: t("asset:sale_price"),       field: "salePrice",   type: "text" },
                         { label: t("asset:approved_by"),      field: "approvedBy",  type: "text" },
                       ].map(({ label, field, type }) => (
-                        <div key={field}>
-                          <label className="text-xs font-medium text-linkText block mb-1">{label}</label>
-                          <input type={type} value={disp[field] || ""} onChange={(e) => setDisp((p) => ({ ...p, [field]: e.target.value }))}
-                            className="w-full h-9 rounded-lg border border-slate-200 dark:border-white/20 bg-white dark:bg-white/10 px-3 text-sm focus:outline-0 focus:border-rose-400" />
-                        </div>
+                        <FormInput
+                          key={field}
+                          label={label}
+                          labelClass="!text-xs"
+                          type={type}
+                          value={disp[field] || ""}
+                          onValueChange={(v) => setDisp((p) => ({ ...p, [field]: v }))}
+                          inputClass="!h-9 !rounded-lg"
+                        />
                       ))}
-                      <div>
-                        <label className="text-xs font-medium text-linkText block mb-1">{t("asset:disposal_method")}</label>
-                        <select value={disp.method} onChange={(e) => setDisp((p) => ({ ...p, method: e.target.value }))}
-                          className="w-full h-9 rounded-lg border border-slate-200 dark:border-white/20 bg-white dark:bg-white/10 px-3 text-sm focus:outline-0 focus:border-rose-400">
-                          {DISPOSAL_METHODS.map((x) => <option key={x}>{x}</option>)}
-                        </select>
-                      </div>
-                      <div className="sm:col-span-2">
-                        <label className="text-xs font-medium text-linkText block mb-1">{t("asset:disposal_reason")} *</label>
-                        <input value={disp.reason || ""} onChange={(e) => setDisp((p) => ({ ...p, reason: e.target.value }))}
-                          className="w-full h-9 rounded-lg border border-slate-200 dark:border-white/20 bg-white dark:bg-white/10 px-3 text-sm focus:outline-0 focus:border-rose-400" />
-                      </div>
+                      <SelectDropdown
+                        label={t("asset:disposal_method")}
+                        labelClass="!text-xs"
+                        data={DISPOSAL_METHODS.map((x) => ({ id: x, title: x }))}
+                        selected={{ id: disp.method, title: disp.method }}
+                        setSelected={(opt) => setDisp((p) => ({ ...p, method: opt?.id ?? DISPOSAL_METHODS[0] }))}
+                        hideClear
+                        classes="!h-9 !rounded-lg"
+                      />
+                      <FormInput
+                        wrapperClass="sm:col-span-2"
+                        label={t("asset:disposal_reason")}
+                        labelClass="!text-xs"
+                        required
+                        value={disp.reason || ""}
+                        onValueChange={(v) => setDisp((p) => ({ ...p, reason: v }))}
+                        inputClass="!h-9 !rounded-lg"
+                      />
                     </div>
                     <div className="flex gap-2">
                       <Button type="button" title={t("asset:confirm_dispose")} onClick={handleDispose} disabled={!disp.reason}

@@ -4,6 +4,7 @@ import { useNavigate } from "react-router";
 import { FiArrowLeft, FiArrowRight, FiPlus, FiCheck, FiX, FiPackage } from "react-icons/fi";
 import { toast } from "react-toastify";
 import Button from "components/Button";
+import FormInput from "components/FormInput";
 import SelectDropdown from "components/SelectDropdown";
 import AdminMerchantFilter from "components/AdminMerchantFilter";
 import { matchesScope } from "global/scopeFilter";
@@ -145,23 +146,38 @@ const AssetRequests = () => {
           <div className="mb-6 bg-white dark:bg-white/10 border border-slate-200 dark:border-white/20 rounded-3xl p-7 space-y-4">
             <h3 className="text-base font-bold text-slate-800 dark:text-white">{t("asset:new_request")}</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              <div>
-                <label className="text-xs font-medium text-linkText block mb-1">{t("asset:employee")} *</label>
-                <SelectDropdown data={empOptions} selected={emp} setSelected={setEmp} />
-              </div>
-              <div>
-                <label className="text-xs font-medium text-linkText block mb-1">{t("asset:category")} *</label>
-                <SelectDropdown data={categoryOptions} selected={category} setSelected={setCategory} />
-              </div>
-              <div>
-                <label className="text-xs font-medium text-linkText block mb-1">{t("asset:priority")}</label>
-                <SelectDropdown data={priorityOptions} selected={priority} setSelected={setPriority} hideClear />
-              </div>
-              <div className="sm:col-span-2 lg:col-span-3">
-                <label className="text-xs font-medium text-linkText block mb-1">{t("asset:justification")}</label>
-                <input value={justification} onChange={(e) => setJustification(e.target.value)}
-                  className="w-full h-10 rounded-lg border border-slate-200 dark:border-white/20 bg-white dark:bg-white/10 px-3 text-sm focus:outline-0 focus:border-teal-500" />
-              </div>
+              <SelectDropdown
+                label={t("asset:employee")}
+                labelClass="!text-xs"
+                required
+                data={empOptions}
+                selected={emp}
+                setSelected={setEmp}
+              />
+              <SelectDropdown
+                label={t("asset:category")}
+                labelClass="!text-xs"
+                required
+                data={categoryOptions}
+                selected={category}
+                setSelected={setCategory}
+              />
+              <SelectDropdown
+                label={t("asset:priority")}
+                labelClass="!text-xs"
+                data={priorityOptions}
+                selected={priority}
+                setSelected={setPriority}
+                hideClear
+              />
+              <FormInput
+                wrapperClass="sm:col-span-2 lg:col-span-3"
+                label={t("asset:justification")}
+                labelClass="!text-xs"
+                value={justification}
+                onValueChange={setJustification}
+                inputClass="!h-10 !rounded-lg"
+              />
             </div>
             <div className="flex gap-2">
               <Button type="button" title={t("asset:submit_request")} onClick={handleCreate}
@@ -227,9 +243,12 @@ const AssetRequests = () => {
 
                   {decidingId === r.id && (
                     <div className="mt-4 p-4 rounded-xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 space-y-3">
-                      <input value={decisionNotes} onChange={(e) => setDecisionNotes(e.target.value)}
+                      <FormInput
+                        value={decisionNotes}
+                        onValueChange={setDecisionNotes}
                         placeholder={t("asset:decision_notes")}
-                        className="w-full h-9 rounded-lg border border-slate-200 dark:border-white/20 bg-white dark:bg-white/10 px-3 text-sm focus:outline-0 focus:border-teal-500" />
+                        inputClass="!h-9 !rounded-lg"
+                      />
                       <div className="flex gap-2">
                         <button type="button" onClick={() => handleDecide(r.id, "Approved")}
                           className="px-4 py-1.5 rounded-lg bg-emerald-500 text-white text-sm font-semibold hover:bg-emerald-600 flex items-center gap-1.5">
@@ -249,8 +268,9 @@ const AssetRequests = () => {
 
                   {fulfillingId === r.id && (
                     <div className="mt-4 p-4 rounded-xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 space-y-3">
-                      <label className="text-xs font-medium text-linkText block mb-1">{t("asset:select_asset_to_assign")}</label>
                       <SelectDropdown
+                        label={t("asset:select_asset_to_assign")}
+                        labelClass="!text-xs"
                         data={availableAssetsFor(r.categoryId)}
                         selected={fulfillAsset}
                         setSelected={setFulfillAsset}

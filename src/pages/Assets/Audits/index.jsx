@@ -5,6 +5,7 @@ import { FiArrowLeft, FiArrowRight, FiClipboard, FiCheckCircle, FiAlertTriangle,
 import { toast } from "react-toastify";
 import dayjs from "dayjs";
 import Button from "components/Button";
+import FormInput from "components/FormInput";
 import AdminMerchantFilter from "components/AdminMerchantFilter";
 import { matchesScope } from "global/scopeFilter";
 import { checkRoleAuth } from "global/helper";
@@ -110,11 +111,12 @@ const AssetAudits = () => {
                       <p className="font-medium text-slate-800 dark:text-white/90 truncate">{asset.name}</p>
                       <p className="text-xs text-slate-400 font-mono">{asset.assetTag} · {asset.location || "—"}</p>
                     </div>
-                    <input
+                    <FormInput
                       value={notesDraft[r.assetId] ?? r.notes}
-                      onChange={(e) => setNotesDraft((p) => ({ ...p, [r.assetId]: e.target.value }))}
+                      onValueChange={(v) => setNotesDraft((p) => ({ ...p, [r.assetId]: v }))}
                       placeholder={t("asset:notes")}
-                      className="h-8 w-40 rounded-lg border border-slate-200 dark:border-white/20 bg-white dark:bg-white/10 px-2 text-xs focus:outline-0 focus:border-teal-500"
+                      wrapperClass="w-40"
+                      inputClass="!h-8 !rounded-lg !text-xs !px-2"
                     />
                     <div className="flex gap-1.5 shrink-0">
                       {AUDIT_RESULT_OPTIONS.filter((s) => s !== "Pending").map((s) => (

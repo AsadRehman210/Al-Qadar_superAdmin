@@ -13,8 +13,12 @@ export const erpUrls = {
   resetPassword: "/auth/reset-password",
   admins: "/admin",
   merchants: "/merchant",
+  openingStockImport: "/inventory/opening-stock-import",
   countries: "/geo/countries",
   currencies: "/geo/currencies",
+  users: "/user",
+  roles: "/role",
+  activeRoles: "/role/active",
 };
 
 // Global status codes — kept for parity with the main Al-Qadar frontend's
