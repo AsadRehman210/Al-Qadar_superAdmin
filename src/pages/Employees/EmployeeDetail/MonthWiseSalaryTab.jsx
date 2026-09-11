@@ -1,4 +1,4 @@
-﻿import { useState, useRef } from "react";
+import { useState, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Dialog,
@@ -9,7 +9,7 @@ import {
 import { HiOutlineDocumentText, HiOutlineArrowDownTray } from "react-icons/hi2";
 import { IoClose } from "react-icons/io5";
 import { FaAngleLeft, FaAngleRight } from "react-icons/fa6";
-import ReactPaginate from "react-paginate";
+import Pagination from "components/Pagination";
 import SelectDropdown from "components/SelectDropdown";
 import { rows } from "global/constant";
 import dayjs from "dayjs";
@@ -252,7 +252,7 @@ const MonthWiseSalaryTab = ({ data }) => {
         </div>
 
         <div className="pagination ltr:ml-auto rtl:mr-auto">
-          <ReactPaginate
+          <Pagination
             breakLabel="..."
             nextLabel={<FaAngleRight />}
             previousLabel={<FaAngleLeft />}
@@ -330,7 +330,7 @@ const MonthWiseSalaryTab = ({ data }) => {
                             {t("employees:company_address")}
                           </p>
                           <p className="text-[10px] text-slate-500 mt-0.5">
-                            {t("employees:company_phone")} • {t("employees:company_email")}
+                            {t("employees:company_phone")} � {t("employees:company_email")}
                           </p>
                         </div>
                         <div className="text-right">

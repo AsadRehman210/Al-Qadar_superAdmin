@@ -1,10 +1,10 @@
-ï»¿import { useState, useRef } from "react";
+import { useState, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { AiOutlineEdit, AiOutlineDelete } from "react-icons/ai";
 import { FiEye } from "react-icons/fi";
 import ActionPopup from "components/ActionPopup";
-import ReactPaginate from "react-paginate";
+import Pagination from "components/Pagination";
 import { FaAngleLeft, FaAngleRight } from "react-icons/fa6";
 import SelectDropdown from "components/SelectDropdown";
 import { rows } from "global/constant";
@@ -98,13 +98,13 @@ const ProductionTable = ({ data, page = 1, setPage }) => {
                       {row.orderNumber}
                     </td>
                     <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/90 max-w-[280px] truncate">
-                      {v ? variantOptionLabel(v) : "â€”"}
+                      {v ? variantOptionLabel(v) : "—"}
                     </td>
                     <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/90 tabular-nums">
-                      {row.outputQuantity ?? "â€”"}
+                      {row.outputQuantity ?? "—"}
                     </td>
                     <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/90 whitespace-nowrap">
-                      {row.scheduledDate || "â€”"}
+                      {row.scheduledDate || "—"}
                     </td>
                     <td className="px-4 py-4 align-middle">
                       <span
@@ -163,7 +163,7 @@ const ProductionTable = ({ data, page = 1, setPage }) => {
             <span className="whitespace-nowrap">{t("per_page")}</span>
           </div>
           <div className="pagination ltr:ml-auto rtl:mr-auto">
-            <ReactPaginate
+            <Pagination
               breakLabel="..."
               nextLabel={<FaAngleRight />}
               previousLabel={<FaAngleLeft />}

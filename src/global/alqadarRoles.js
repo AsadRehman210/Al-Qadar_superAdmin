@@ -13,7 +13,7 @@ const crud = (base) => ({
   [`delete_${key(base)}`]: `${base}.delete`,
 });
 
-export const rafeeqi_role_ids = {
+export const alqadar_role_ids = {
   ...crud("user"),
   ...crud("role"),
   view_dashboard: "dashboard.view",
@@ -26,6 +26,7 @@ export const rafeeqi_role_ids = {
   ...crud("asset-category"),
   ...crud("asset-request"),
   ...crud("asset-audit"),
+  ...crud("asset-purchase"),
   ...crud("inventory-product"),
   ...crud("inventory-category"),
   ...crud("inventory-variant"),
@@ -68,6 +69,7 @@ const HREF_VIEW_PERMISSION = {
   "/assets/requests": "asset-request.view",
   "/assets/audits": "asset-audit.view",
   "/assets/reports": "asset.view",
+  "/assets/purchases": "asset-purchase.view",
   "/inventory/products": "inventory-product.view",
   "/inventory/categories": "inventory-category.view",
   "/inventory/variants": "inventory-variant.view",
@@ -105,16 +107,16 @@ const section = (title, title_key, modules) => ({ title, title_key, modules });
 const crudRows = (base, label) => {
   const k = key(base);
   return [
-    [rafeeqi_role_ids[`view_${k}`], `View ${label}`, `view_${k}`],
-    [rafeeqi_role_ids[`add_${k}`], `Add ${label}`, `add_${k}`],
-    [rafeeqi_role_ids[`edit_${k}`], `Edit ${label}`, `edit_${k}`],
-    [rafeeqi_role_ids[`delete_${k}`], `Delete ${label}`, `delete_${k}`],
+    [alqadar_role_ids[`view_${k}`], `View ${label}`, `view_${k}`],
+    [alqadar_role_ids[`add_${k}`], `Add ${label}`, `add_${k}`],
+    [alqadar_role_ids[`edit_${k}`], `Edit ${label}`, `edit_${k}`],
+    [alqadar_role_ids[`delete_${k}`], `Delete ${label}`, `delete_${k}`],
   ];
 };
 
-export const rafeeqi_roles = [
+export const alqadar_roles = [
   section("MAIN", "sidebar_main", [
-    grp("Dashboard", "dashboard", [[rafeeqi_role_ids.view_dashboard, "View Dashboard", "view_dashboard"]]),
+    grp("Dashboard", "dashboard", [[alqadar_role_ids.view_dashboard, "View Dashboard", "view_dashboard"]]),
   ]),
   section("Platform", "sidebar_platform", [
     grp("Admins", "sidebar_admins", crudRows("admin-management", "Admin")),
@@ -130,6 +132,7 @@ export const rafeeqi_roles = [
     grp("Asset Categories", "sidebar_asset_categories", crudRows("asset-category", "Asset Category")),
     grp("Asset Requests", "sidebar_asset_requests", crudRows("asset-request", "Asset Request")),
     grp("Asset Audits", "sidebar_asset_audits", crudRows("asset-audit", "Asset Audit")),
+    grp("Asset Purchases", "sidebar_asset_purchases", crudRows("asset-purchase", "Asset Purchase")),
   ]),
   section("Products", "sidebar_products_section", [
     grp("Products", "sidebar_products", crudRows("inventory-product", "Product")),
@@ -147,10 +150,10 @@ export const rafeeqi_roles = [
     grp("Chart of Accounts", "sidebar_finance_coa", crudRows("finance-coa", "Chart of Accounts")),
     grp("Journal Entries", "sidebar_finance_journal", crudRows("finance-journal", "Journal Entry")),
     grp("Ledger", "sidebar_finance_ledger", [
-      [rafeeqi_role_ids.view_finance_ledger, "View Ledger", "view_finance_ledger"],
+      [alqadar_role_ids.view_finance_ledger, "View Ledger", "view_finance_ledger"],
     ]),
     grp("Financial Reports", "sidebar_finance_reports", [
-      [rafeeqi_role_ids.view_finance_reports, "View Financial Reports", "view_finance_reports"],
+      [alqadar_role_ids.view_finance_reports, "View Financial Reports", "view_finance_reports"],
     ]),
     grp("Bank & Cash", "sidebar_finance_bank", crudRows("finance-bank", "Bank & Cash")),
     grp("Accounts Payable", "sidebar_finance_payable", crudRows("finance-payable", "Accounts Payable")),
@@ -167,5 +170,5 @@ export const rafeeqi_roles = [
   ]),
 ];
 
-export const flattenRoleModules = (sections = rafeeqi_roles) =>
+export const flattenRoleModules = (sections = alqadar_roles) =>
   sections.flatMap((s) => s.modules || []);

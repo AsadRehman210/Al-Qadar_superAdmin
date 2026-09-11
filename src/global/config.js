@@ -7,6 +7,7 @@ export const ERP_BASE_URL = `${import.meta.env.VITE_ERP_BASE_URL}/api`;
 // Endpoint map for the ERP backend.
 export const erpUrls = {
   login: "/auth/login",
+  me: "/auth/me",
   logout: "/auth/logout",
   forgotPassword: "/auth/forgot-password",
   verifyOtp: "/auth/verify-otp",

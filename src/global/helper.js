@@ -1,6 +1,6 @@
 import { store } from "store";
 import { clearLoginData } from "store/slices/uniqueSlice";
-import { LEGACY_WILDCARD_PERMISSIONS, hrefViewPermission } from "global/rafeeqiRoles";
+import { LEGACY_WILDCARD_PERMISSIONS, hrefViewPermission } from "global/alqadarRoles";
 import i18n from "i18next";
 
 // Permission check. The Super Admin Account owner (is_default_user /
@@ -28,6 +28,20 @@ export const logOut = (navigate, isExpire = true) => {
   store.dispatch(clearLoginData({ navigate, isExpire }));
 };
 
+export const LOGO_MAX_BYTES = 2 * 1024 * 1024;
+export const LOGO_MAX_MB = 2;
+
+export const accountPayloadWithLogo = (fields, logoFile) => {
+  if (!(typeof File !== "undefined" && logoFile instanceof File)) return fields;
+  const fd = new FormData();
+  Object.entries(fields).forEach(([key, value]) => {
+    if (value === undefined) return;
+    fd.append(key, value === null ? "" : String(value));
+  });
+  fd.append("logo", logoFile);
+  return fd;
+};
+
 // debounce function for delay api call
 // No backend yet in this portal, so there's no API host to prefix relative
 // paths with — pass the value through as-is (still guards against blank/undefined).
@@ -35,7 +49,14 @@ export const formatImageUrl = (url) => {
   if (!url || typeof url !== "string" || url.trim() === "" || url === "undefined") {
     return null;
   }
-  return url;
+  if (/^https?:\/\//i.test(url) || url.startsWith("blob:") || url.startsWith("data:")) {
+    return url;
+  }
+  const cleanedUrl = url.replace(/^\/+/, "");
+  if (!cleanedUrl) return null;
+  const erpOrigin = (import.meta.env.VITE_ERP_BASE_URL || "").replace(/\/+$/, "");
+  if (erpOrigin) return `${erpOrigin}/${cleanedUrl}`;
+  return `/${cleanedUrl}`;
 };
 
 export const debounce = (func, wait) => {

@@ -84,6 +84,7 @@
   "no_option": "No options",
   "loading": "Loading...",
   "upload_photo": "Upload Photo",
+  "logo_too_large": "File must be {{size}} MB or smaller.",
   "phone_number_required": "Enter Valid Phone number",
   "yes": "Yes",
   "no": "No",
@@ -110,6 +111,10 @@
 
   "amount": "Amount",
   "per_page": "per page",
+  "go_to_page": "Go to page",
+  "search_page": "Search page…",
+  "click_to_jump": "Click to jump to a page",
+  "no_pages_found": "No pages found",
   "active": "Active",
   "inactive": "In-Active"
 }

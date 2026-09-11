@@ -1,17 +1,17 @@
-ï»¿import { useState, useRef } from "react";
+import { useState, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { AiOutlineEdit, AiOutlineDelete } from "react-icons/ai";
 import { FiEye } from "react-icons/fi";
 import ActionPopup from "components/ActionPopup";
-import ReactPaginate from "react-paginate";
+import Pagination from "components/Pagination";
 import { FaAngleLeft, FaAngleRight } from "react-icons/fa6";
 import SelectDropdown from "components/SelectDropdown";
 import { rows, activeInactiveBadgeClass } from "global/constant";
 import { FAKE_CATEGORY_RECORDS, categoryNameById } from "../categoryFakeData";
 
 const formatTs = (iso) => {
-  if (!iso) return "â€”";
+  if (!iso) return "—";
   try {
     return new Date(iso).toLocaleString();
   } catch {
@@ -81,7 +81,7 @@ const CategoriesTable = ({ data, page = 1, setPage }) => {
                       : t("product:no_parent_category")}
                   </td>
                   <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/90 max-w-[240px] truncate">
-                    {row.description || "â€”"}
+                    {row.description || "—"}
                   </td>
                   <td className="px-4 py-4 align-middle">
                     <span
@@ -143,7 +143,7 @@ const CategoriesTable = ({ data, page = 1, setPage }) => {
           <span className="whitespace-nowrap">{t("per_page")}</span>
         </div>
         <div className="pagination ltr:ml-auto rtl:mr-auto">
-          <ReactPaginate
+          <Pagination
             breakLabel="..."
             nextLabel={<FaAngleRight />}
             previousLabel={<FaAngleLeft />}

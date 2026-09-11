@@ -84,6 +84,7 @@
   "no_option": "لا توجد خيارات",
   "loading": "جاري التحميل...",
   "upload_photo": "حمل الصورة",
+  "logo_too_large": "يجب ألا يتجاوز الملف {{size}} ميجابايت.",
   "phone_number_required": "رقم التليفون",
   "yes": "نعم",
   "no": "لا",

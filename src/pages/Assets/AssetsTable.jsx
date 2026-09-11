@@ -1,11 +1,11 @@
-ï»¿import { useState, useRef, useMemo } from "react";
+import { useState, useRef, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { toast } from "react-toastify";
 import { AiOutlineEdit, AiOutlineDelete } from "react-icons/ai";
 import { FiEye } from "react-icons/fi";
 import ActionPopup from "components/ActionPopup";
-import ReactPaginate from "react-paginate";
+import Pagination from "components/Pagination";
 import { FaAngleLeft, FaAngleRight } from "react-icons/fa6";
 import SelectDropdown from "components/SelectDropdown";
 import ExportButton from "components/ExportButton";
@@ -184,10 +184,10 @@ const AssetsTable = ({ data, page = 1, setPage, onDataChanged }) => {
                     {categoryNameById(row.categoryId)}
                   </td>
                   <td className="px-4 py-4 align-middle text-slate-500 dark:text-white/70 text-xs font-mono">
-                    {row.serialNumber || "â€”"}
+                    {row.serialNumber || "—"}
                   </td>
                   <td className="px-4 py-4 align-middle text-slate-500 dark:text-white/70 text-xs max-w-[200px] truncate">
-                    {row.location || "â€”"}
+                    {row.location || "—"}
                   </td>
                   <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/90 tabular-nums whitespace-nowrap">
                     {fmtMoney(row.currentValue, row.currency)}
@@ -248,7 +248,7 @@ const AssetsTable = ({ data, page = 1, setPage, onDataChanged }) => {
             <span className="whitespace-nowrap">{t("per_page")}</span>
           </div>
           <div className="pagination ltr:ml-auto rtl:mr-auto">
-            <ReactPaginate
+            <Pagination
               breakLabel="..."
               nextLabel={<FaAngleRight />}
               previousLabel={<FaAngleLeft />}

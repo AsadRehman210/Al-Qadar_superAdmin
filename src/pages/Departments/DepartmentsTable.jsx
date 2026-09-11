@@ -1,10 +1,10 @@
-ï»¿import { useState, useRef } from "react";
+import { useState, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { AiOutlineEdit, AiOutlineDelete } from "react-icons/ai";
 import { FiEye } from "react-icons/fi";
 import ActionPopup from "components/ActionPopup";
-import ReactPaginate from "react-paginate";
+import Pagination from "components/Pagination";
 import { FaAngleLeft, FaAngleRight } from "react-icons/fa6";
 import SelectDropdown from "components/SelectDropdown";
 import { rows, activeInactiveBadgeClass } from "global/constant";
@@ -93,7 +93,7 @@ const DepartmentsTable = ({ data, page = 1, setPage, onChange }) => {
                     {row.hodName}
                   </td>
                   <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/90 max-w-[160px] truncate">
-                    {row.location || "â€”"}
+                    {row.location || "—"}
                   </td>
                   <td className="px-4 py-4 align-middle">
                     <span
@@ -105,7 +105,7 @@ const DepartmentsTable = ({ data, page = 1, setPage, onChange }) => {
                     </span>
                   </td>
                   <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/90">
-                    {row.employeeCount ?? "â€”"}
+                    {row.employeeCount ?? "—"}
                   </td>
                   <td className="px-4 py-4 align-middle pr-6">
                     <div className="flex items-center gap-2">
@@ -155,7 +155,7 @@ const DepartmentsTable = ({ data, page = 1, setPage, onChange }) => {
           <span className="whitespace-nowrap">{t("per_page")}</span>
         </div>
         <div className="pagination ltr:ml-auto rtl:mr-auto">
-          <ReactPaginate
+          <Pagination
             breakLabel="..."
             nextLabel={<FaAngleRight />}
             previousLabel={<FaAngleLeft />}

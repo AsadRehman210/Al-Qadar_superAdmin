@@ -4,11 +4,12 @@ import NotFound from "components/NotFound";
 import LoaderContainer from "components/LoaderContainer";
 import LayoutDashboard from "layout/LayoutDashboard";
 import LayoutStatic from "layout/LayoutStatic";
-import { Suspense, lazy, useEffect } from "react";
+import { Suspense, lazy, useEffect, useRef } from "react";
 import { Routes, Route, Navigate, Outlet, useNavigate } from "react-router-dom";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { setupErpInterceptors } from "api/erpClient";
 import { showToken } from "store/slices/uniqueSlice";
+import { refreshSession } from "store/slices/authSlice";
 import ToastWrapper from "./components/ToastWrapper";
 
 const Login = lazy(() => import("pages/Auth/Login"));
@@ -107,10 +108,20 @@ const RequireAuth = () => {
 
 function Router() {
   const navigate = useNavigate();
+  const dispatch = useDispatch();
+  const token = useSelector(showToken);
+  const sessionRefreshed = useRef(false);
 
   useEffect(() => {
     setupErpInterceptors(navigate);
-  }, [navigate]);
+    if (!token) {
+      sessionRefreshed.current = false;
+      return;
+    }
+    if (sessionRefreshed.current) return;
+    sessionRefreshed.current = true;
+    dispatch(refreshSession());
+  }, [navigate, dispatch, token]);
 
   return (
     <>

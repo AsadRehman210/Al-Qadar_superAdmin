@@ -1,14 +1,14 @@
-ï»¿import { useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { FiEye } from "react-icons/fi";
-import ReactPaginate from "react-paginate";
+import Pagination from "components/Pagination";
 import { FaAngleLeft, FaAngleRight } from "react-icons/fa6";
 import SelectDropdown from "components/SelectDropdown";
 import { rows } from "global/constant";
 
 const formatTs = (iso) => {
-  if (!iso) return "â€”";
+  if (!iso) return "—";
   try {
     return new Date(iso).toLocaleString();
   } catch {
@@ -113,10 +113,10 @@ const StockTable = ({ data = [], page = 1, setPage }) => {
                       {row.location}
                     </td>
                     <td className="px-4 py-4 align-middle text-slate-700 dark:text-white/90 tabular-nums font-medium">
-                      {row.quantity ?? "â€”"}
+                      {row.quantity ?? "—"}
                     </td>
                     <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/90 tabular-nums">
-                      {row.minStock ?? "â€”"}
+                      {row.minStock ?? "—"}
                     </td>
                     <td className="px-4 py-4 align-middle">
                       <span
@@ -163,7 +163,7 @@ const StockTable = ({ data = [], page = 1, setPage }) => {
             <span className="whitespace-nowrap">{t("per_page")}</span>
           </div>
           <div className="pagination ltr:ml-auto rtl:mr-auto">
-            <ReactPaginate
+            <Pagination
               breakLabel="..."
               nextLabel={<FaAngleRight />}
               previousLabel={<FaAngleLeft />}

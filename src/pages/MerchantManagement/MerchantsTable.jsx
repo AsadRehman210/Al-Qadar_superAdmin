@@ -1,10 +1,10 @@
-﻿import { useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useDispatch } from "react-redux";
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { AiOutlineEdit, AiOutlineEye } from "react-icons/ai";
 import { FiPower, FiLock } from "react-icons/fi";
-import ReactPaginate from "react-paginate";
+import Pagination from "components/Pagination";
 import { FaAngleLeft, FaAngleRight } from "react-icons/fa6";
 import { toast } from "react-toastify";
 import SelectDropdown from "components/SelectDropdown";
@@ -72,7 +72,7 @@ const MerchantsTable = ({ data, loading, page = 1, setPage, selRows, setSelRows,
                   </td>
                   <td className="px-4 py-4 align-middle">
                     <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-white/70">
-                      {row.businessCategory || "—"}
+                      {row.businessCategory || "�"}
                     </span>
                   </td>
                   <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/70 text-xs">
@@ -133,7 +133,7 @@ const MerchantsTable = ({ data, loading, page = 1, setPage, selRows, setSelRows,
           <span className="text-sm text-slate-600 dark:text-white/70 whitespace-nowrap shrink-0">{t("per_page")}</span>
         </div>
         <div className="pagination ltr:ml-auto rtl:mr-auto">
-          <ReactPaginate
+          <Pagination
             breakLabel="..."
             nextLabel={<FaAngleRight />}
             previousLabel={<FaAngleLeft />}

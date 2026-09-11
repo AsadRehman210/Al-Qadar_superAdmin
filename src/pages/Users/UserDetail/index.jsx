@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { AiOutlineEdit } from "react-icons/ai";
 import Button from "components/Button";
 import { checkRoleAuth } from "global/helper";
-import { rafeeqi_role_ids, flattenRoleModules } from "global/rafeeqiRoles";
+import { alqadar_role_ids, flattenRoleModules } from "global/alqadarRoles";
 import { showUserData } from "store/slices/uniqueSlice";
 import {
   fetchUserById,
@@ -14,7 +14,7 @@ import {
   showCurrentErpUserLoading,
 } from "store/slices/userSlice";
 
-const { edit_user } = rafeeqi_role_ids;
+const { edit_user } = alqadar_role_ids;
 
 const Row = ({ label, value }) => (
   <div className="flex flex-col gap-1">

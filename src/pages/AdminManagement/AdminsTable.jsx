@@ -1,10 +1,10 @@
-﻿import { useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useDispatch } from "react-redux";
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { AiOutlineEdit, AiOutlineEye } from "react-icons/ai";
 import { FiPower, FiLock } from "react-icons/fi";
-import ReactPaginate from "react-paginate";
+import Pagination from "components/Pagination";
 import { FaAngleLeft, FaAngleRight } from "react-icons/fa6";
 import { toast } from "react-toastify";
 import SelectDropdown from "components/SelectDropdown";
@@ -71,7 +71,7 @@ const AdminsTable = ({ data, loading, page = 1, setPage, selRows, setSelRows, to
                     <div className="font-medium text-slate-900 dark:text-white">{row.name}</div>
                     <div className="text-xs text-slate-400">{row.email}</div>
                   </td>
-                  <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/70">{row.companyName || "—"}</td>
+                  <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/70">{row.companyName || "�"}</td>
                   <td className="px-4 py-4 align-middle text-center">
                     <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-teal-100 text-teal-700 dark:bg-teal-500/20 dark:text-teal-300 text-xs font-bold">
                       {row.merchantCount ?? 0}
@@ -128,7 +128,7 @@ const AdminsTable = ({ data, loading, page = 1, setPage, selRows, setSelRows, to
           <span className="text-sm text-slate-600 dark:text-white/70 whitespace-nowrap shrink-0">{t("per_page")}</span>
         </div>
         <div className="pagination ltr:ml-auto rtl:mr-auto">
-          <ReactPaginate
+          <Pagination
             breakLabel="..."
             nextLabel={<FaAngleRight />}
             previousLabel={<FaAngleLeft />}

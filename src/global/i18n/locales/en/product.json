@@ -56,7 +56,7 @@
   "add_variant": "Add variant",
   "edit_variant": "Edit variant",
   "variant_name": "Variant name",
-  "sku_barcode": "SKU / Barcode",
+  "sku_barcode": "SKU",
   "attributes_json": "Attributes (JSON)",
   "attr_size_short": "Size",
   "attr_color_short": "Color",

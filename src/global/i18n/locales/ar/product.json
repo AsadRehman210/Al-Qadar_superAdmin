@@ -56,7 +56,7 @@
   "add_variant": "إضافة متغير",
   "edit_variant": "تعديل متغير",
   "variant_name": "اسم المتغير",
-  "sku_barcode": "SKU / الباركود",
+  "sku_barcode": "SKU",
   "attributes_json": "السمات (JSON)",
   "attr_size_short": "المقاس",
   "attr_color_short": "اللون",

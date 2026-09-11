@@ -10,9 +10,11 @@ import FormInput from "components/FormInput";
 import SelectDropdown from "components/SelectDropdown";
 import PhoneNumberInput from "components/PhoneNumberInput";
 import PaginatedSelectBox from "components/PaginatedSelectBox";
+import UploadSingleFile from "components/UploadSingleFile";
 import { erpGet, buildQuery } from "api/erpClient";
 import { erpUrls } from "global/config";
 import { activeInactiveOptions } from "global/constant";
+import { accountPayloadWithLogo, LOGO_MAX_BYTES, LOGO_MAX_MB } from "global/helper";
 import {
   createAdminErp,
   updateAdminErp,
@@ -235,7 +237,7 @@ const AddAdmin = () => {
     setSubmitting(true);
     try {
       if (isEdit) {
-        const payload = {
+        const payload = accountPayloadWithLogo({
           name: data.name,
           phone: data.phone,
           companyName: data.companyName,
@@ -245,8 +247,8 @@ const AddAdmin = () => {
           taxNumber: data.taxNumber,
           website: data.website,
           themeColor: themeColor || null,
-        };
-        if (showChangePw && data.password) payload.password = data.password;
+          ...(showChangePw && data.password ? { password: data.password } : {}),
+        }, data.logo instanceof File ? data.logo : undefined);
         await dispatch(updateAdminErp({ id, data: payload })).unwrap();
 
         const newStatusId = selStatus?.id?.toLowerCase();
@@ -258,7 +260,7 @@ const AddAdmin = () => {
         toast.success(t("admin:update_success"));
         navigate(`/admin-management/detail/${id}`);
       } else {
-        const result = await dispatch(createAdminErp({
+        const result = await dispatch(createAdminErp(accountPayloadWithLogo({
           name: data.name,
           email: data.email,
           password: data.password,
@@ -272,7 +274,7 @@ const AddAdmin = () => {
           currency: currencyId,
           themeColor: themeColor || undefined,
           portalExpiryDate: portalExpiry || undefined,
-        })).unwrap();
+        }, data.logo instanceof File ? data.logo : undefined))).unwrap();
         toast.success(t("admin:save_success"));
         navigate(`/admin-management/detail/${result.id}`);
       }
@@ -310,6 +312,24 @@ const AddAdmin = () => {
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-0">
           <div className="bg-white dark:bg-white/10 dark:backdrop-blur-xl border border-slate-200 dark:border-white/20 rounded-3xl p-8 border-l-4 !border-l-[var(--color-btnPrimary)] mb-5">
             <h3 className={sectionTitle}>{t("admin:basic_info")}</h3>
+            <div className="mb-6">
+              <label className={labelCls}>{t("admin:logo", { defaultValue: "Logo" })}</label>
+              <UploadSingleFile
+                name="logo"
+                register={register}
+                errors={errors}
+                setValue={setValue}
+                trigger={trigger}
+                defaultValue={existing?.logoUrl}
+                maxSizeBytes={LOGO_MAX_BYTES}
+              />
+              <p className="text-xs text-slate-400 dark:text-white/40 mt-1">
+                {t("admin:logo_hint", {
+                  defaultValue: "PNG, JPG or JPEG. Max {{size}} MB.",
+                  size: LOGO_MAX_MB,
+                })}
+              </p>
+            </div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {isEdit && (
                 <FormInput label={t("admin:code")} name="code" register={register} errors={errors} disabled />

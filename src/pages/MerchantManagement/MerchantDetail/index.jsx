@@ -14,6 +14,7 @@ import Button from "components/Button";
 import FormInput from "components/FormInput";
 import SelectDropdown from "components/SelectDropdown";
 import { billingPaymentMethodOptions } from "global/constant";
+import { formatImageUrl } from "global/helper";
 import {
   showCurrentMerchant,
   showMerchantLoading,
@@ -47,6 +48,21 @@ const InfoRow = ({ label, value }) => (
   <div className="flex flex-col sm:flex-row sm:items-center gap-1 py-3 border-b border-slate-100 dark:border-white/10 last:border-0">
     <span className="text-sm text-slate-500 dark:text-white/50 sm:w-44 shrink-0">{label}</span>
     <span className="text-sm font-medium text-slate-900 dark:text-white">{value || "—"}</span>
+  </div>
+);
+
+const LogoRow = ({ label, src }) => (
+  <div className="flex flex-col sm:flex-row sm:items-center gap-1 py-3 border-b border-slate-100 dark:border-white/10 last:border-0">
+    <span className="text-sm text-slate-500 dark:text-white/50 sm:w-44 shrink-0">{label}</span>
+    {src ? (
+      <img
+        src={formatImageUrl(src)}
+        alt=""
+        className="h-12 w-12 object-contain rounded-md border border-slate-200 dark:border-white/20 bg-white"
+      />
+    ) : (
+      <span className="text-sm font-medium text-slate-900 dark:text-white">—</span>
+    )}
   </div>
 );
 
@@ -369,6 +385,7 @@ const MerchantDetail = () => {
                 <InfoRow label={t("email")} value={merchant.email} />
                 <InfoRow label={t("phone")} value={merchant.phone} />
                 <InfoRow label={t("category")} value={merchant.businessCategory} />
+                <LogoRow label={t("logo", { defaultValue: "Logo" })} src={merchant.logoUrl} />
                 <InfoRow label={t("currency")} value={merchant.currency} />
                 <ThemeColorRow
                   label={t("theme_color", { defaultValue: "Theme color" })}

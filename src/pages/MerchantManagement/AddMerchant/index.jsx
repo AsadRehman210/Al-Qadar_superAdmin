@@ -10,9 +10,11 @@ import FormInput from "components/FormInput";
 import SelectDropdown from "components/SelectDropdown";
 import PhoneNumberInput from "components/PhoneNumberInput";
 import PaginatedSelectBox from "components/PaginatedSelectBox";
+import UploadSingleFile from "components/UploadSingleFile";
 import { erpGet, buildQuery } from "api/erpClient";
 import { erpUrls } from "global/config";
 import { activeInactiveOptions, businessCategoryOptions } from "global/constant";
+import { accountPayloadWithLogo, LOGO_MAX_BYTES, LOGO_MAX_MB } from "global/helper";
 import {
   createMerchantErp,
   updateMerchantErp,
@@ -260,7 +262,7 @@ const AddMerchant = () => {
     setSubmitting(true);
     try {
       if (isEdit) {
-        const payload = {
+        const payload = accountPayloadWithLogo({
           name: data.name,
           phone: data.phone,
           businessCategory: selCategory?.id,
@@ -270,8 +272,8 @@ const AddMerchant = () => {
           taxNumber: data.taxNumber,
           website: data.website,
           themeColor: themeColor || null,
-        };
-        if (showChangePw && data.password) payload.password = data.password;
+          ...(showChangePw && data.password ? { password: data.password } : {}),
+        }, data.logo instanceof File ? data.logo : undefined);
         await dispatch(updateMerchantErp({ id, data: payload })).unwrap();
 
         const newStatusId = selStatus?.id?.toLowerCase();
@@ -290,7 +292,7 @@ const AddMerchant = () => {
         toast.success(t("merchant:update_success"));
         navigate(`/merchant-management/detail/${id}`);
       } else {
-        const result = await dispatch(createMerchantErp({
+        const result = await dispatch(createMerchantErp(accountPayloadWithLogo({
           name: data.name,
           email: data.email,
           password: data.password,
@@ -305,7 +307,7 @@ const AddMerchant = () => {
           adminId: selAdminId || null,
           themeColor: themeColor || undefined,
           portalExpiryDate: portalExpiry || undefined,
-        })).unwrap();
+        }, data.logo instanceof File ? data.logo : undefined))).unwrap();
         toast.success(t("merchant:save_success"));
         navigate(`/merchant-management/detail/${result.id}`);
       }
@@ -342,6 +344,24 @@ const AddMerchant = () => {
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
           <div className="bg-white dark:bg-white/10 dark:backdrop-blur-xl border border-slate-200 dark:border-white/20 rounded-3xl p-8 border-l-4 !border-l-[var(--color-btnPrimary)]">
             <h3 className={sectionTitle}>{t("merchant:basic_info")}</h3>
+            <div className="mb-6">
+              <label className={labelCls}>{t("merchant:logo", { defaultValue: "Logo" })}</label>
+              <UploadSingleFile
+                name="logo"
+                register={register}
+                errors={errors}
+                setValue={setValue}
+                trigger={trigger}
+                defaultValue={existing?.logoUrl}
+                maxSizeBytes={LOGO_MAX_BYTES}
+              />
+              <p className="text-xs text-slate-400 dark:text-white/40 mt-1">
+                {t("merchant:logo_hint", {
+                  defaultValue: "PNG, JPG or JPEG. Max {{size}} MB.",
+                  size: LOGO_MAX_MB,
+                })}
+              </p>
+            </div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {isEdit && (
                 <FormInput label={t("merchant:code")} name="code" register={register} errors={errors} disabled />

@@ -1,7 +1,7 @@
 import { Home, Users, Store, FileBarChart, Landmark, BookOpen, ScrollText, ArrowDownCircle, ArrowUpCircle, Receipt, TrendingUp, FileText, CreditCard, Banknote, Scale, Percent, KeyRound, ShieldCheck } from "lucide-react";
-import { rafeeqi_role_ids } from "global/rafeeqiRoles";
+import { alqadar_role_ids } from "global/alqadarRoles";
 
-const { view_user, view_role } = rafeeqi_role_ids;
+const { view_user, view_role } = alqadar_role_ids;
 
 export const public_routes = ["/", "/forget-password"];
 

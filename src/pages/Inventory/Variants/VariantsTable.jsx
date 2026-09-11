@@ -1,10 +1,10 @@
-ï»¿import { useState, useRef } from "react";
+import { useState, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { AiOutlineEdit, AiOutlineDelete } from "react-icons/ai";
 import { FiEye } from "react-icons/fi";
 import ActionPopup from "components/ActionPopup";
-import ReactPaginate from "react-paginate";
+import Pagination from "components/Pagination";
 import { FaAngleLeft, FaAngleRight } from "react-icons/fa6";
 import SelectDropdown from "components/SelectDropdown";
 import { rows } from "global/constant";
@@ -15,7 +15,7 @@ import {
 } from "../variantFakeData";
 
 const formatTs = (iso) => {
-  if (!iso) return "â€”";
+  if (!iso) return "—";
   try {
     return new Date(iso).toLocaleString();
   } catch {
@@ -24,7 +24,7 @@ const formatTs = (iso) => {
 };
 
 const formatAmount = (val) =>
-  val === "" || val == null ? "â€”" : (parseFloat(val) || 0).toLocaleString();
+  val === "" || val == null ? "—" : (parseFloat(val) || 0).toLocaleString();
 
 const VariantsTable = ({ data, page = 1, setPage }) => {
   const { t } = useTranslation();
@@ -88,7 +88,7 @@ const VariantsTable = ({ data, page = 1, setPage }) => {
                     {row.sku}
                   </td>
                   <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/90 max-w-[160px] truncate">
-                    {row.variantName || "â€”"}
+                    {row.variantName || "—"}
                   </td>
                   <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/90">
                     {productNameById(row.productId)}
@@ -103,7 +103,7 @@ const VariantsTable = ({ data, page = 1, setPage }) => {
                     {formatAmount(row.salePrice)}
                   </td>
                   <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/90">
-                    {row.stockQuantity ?? "â€”"}
+                    {row.stockQuantity ?? "—"}
                   </td>
                   <td className="px-4 py-4 align-middle text-slate-500 dark:text-white/70 text-xs whitespace-nowrap">
                     {formatTs(row.updatedAt)}
@@ -156,7 +156,7 @@ const VariantsTable = ({ data, page = 1, setPage }) => {
           <span className="whitespace-nowrap">{t("per_page")}</span>
         </div>
         <div className="pagination ltr:ml-auto rtl:mr-auto">
-          <ReactPaginate
+          <Pagination
             breakLabel="..."
             nextLabel={<FaAngleRight />}
             previousLabel={<FaAngleLeft />}
