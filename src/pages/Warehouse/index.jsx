@@ -1,4 +1,4 @@
-﻿import { useRef, useState, useMemo } from "react";
+import { useRef, useState, useMemo } from "react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { FiPlus, FiEye, FiEdit2, FiSearch, FiArchive, FiPackage, FiTruck, FiRefreshCw, FiTrash2 } from "react-icons/fi";
@@ -120,7 +120,7 @@ const Warehouse = () => {
             </div>
             <p className="font-mono text-xs text-slate-400 mb-1">{wh.code}</p>
             <h3 className="text-base font-semibold text-slate-900 dark:text-white mb-1">{wh.name}</h3>
-            <p className="text-xs text-slate-500 dark:text-white/50 mb-1 truncate">{wh.location}</p>
+            <p className="text-xs text-slate-500 dark:text-white/50 mb-1">{wh.location}</p>
             <p className="text-xs text-slate-400">Manager: {wh.manager}</p>
             <div className="mt-4 pt-4 border-t border-slate-100 dark:border-white/10 flex items-center justify-between">
               <span className="text-xs text-slate-400">{wh.capacity?.toLocaleString()} {wh.unit} capacity</span>

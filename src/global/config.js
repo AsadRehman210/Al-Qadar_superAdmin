@@ -20,6 +20,10 @@ export const erpUrls = {
   users: "/user",
   roles: "/role",
   activeRoles: "/role/active",
+  departments: "/department",
+  designations: "/designation",
+  employees: "/employee",
+  salaries: "/salary",
 };
 
 // Global status codes — kept for parity with the main Al-Qadar frontend's

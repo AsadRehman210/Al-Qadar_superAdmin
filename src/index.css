@@ -10,6 +10,13 @@ body {
 #root {
   height: 100%;
   overflow: auto;
+  /* Long unbroken strings wrap instead of overflowing neighbors (tables use whitespace-nowrap) */
+  overflow-wrap: anywhere;
+}
+
+/* Grid/flex children can shrink so text wrapping takes effect */
+.grid > * {
+  min-width: 0;
 }
 
 input[type="number"]::-webkit-outer-spin-button,

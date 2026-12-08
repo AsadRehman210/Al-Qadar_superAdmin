@@ -37,8 +37,6 @@ const AddAssetCategory = lazy(() => import("pages/Assets/Categories/AddCategory"
 const AssetCategoryDetail = lazy(() => import("pages/Assets/Categories/CategoryDetail"));
 const AssetReports = lazy(() => import("pages/Assets/Reports"));
 const ImportAssets = lazy(() => import("pages/Assets/ImportAssets"));
-const AssetRequests = lazy(() => import("pages/Assets/Requests"));
-const AssetAudits = lazy(() => import("pages/Assets/Audits"));
 
 const Employees = lazy(() => import("pages/Employees"));
 const AddEmployees = lazy(() => import("pages/Employees/AddEmployees"));
@@ -161,8 +159,6 @@ function Router() {
               <Route path="assets/detail/:id" element={<AssetDetail />} />
               <Route path="assets/reports" element={<AssetReports />} />
               <Route path="assets/import" element={<ImportAssets />} />
-              <Route path="assets/requests" element={<AssetRequests />} />
-              <Route path="assets/audits" element={<AssetAudits />} />
               <Route path="assets-categories" element={<AssetCategories />} />
               <Route path="assets-categories/add" element={<AddAssetCategory />} />
               <Route path="assets-categories/edit/:id" element={<AddAssetCategory />} />

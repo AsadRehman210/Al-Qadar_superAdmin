@@ -1,52 +1,64 @@
 ﻿import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
+import { useDispatch, useSelector } from "react-redux";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router";
 import { FiArrowLeft, FiArrowRight } from "react-icons/fi";
+import { FaSpinner } from "react-icons/fa";
 import { toast } from "react-toastify";
 import Button from "components/Button";
 import FormInput from "components/FormInput";
-import FormTextarea from "components/FormTextarea";
 import SelectDropdown from "components/SelectDropdown";
 import {
-  FAKE_DESIGNATIONS,
-  DESIGNATION_LEVELS,
-  DESIGNATION_GRADES,
-  addDesignation,
+  designationLevelOptions,
+  designationGradeOptions,
+  activeInactiveOptions as STATUS_OPTS,
+} from "global/constant";
+import {
+  fetchDesignationById,
+  createDesignation,
   updateDesignation,
-} from "../designationFakeData";
-import { FAKE_DEPARTMENTS } from "../../Departments/departmentFakeData";
+  showCurrentDesignation,
+  showCurrentDesignationLoading,
+  clearCurrentDesignation,
+} from "store/slices/designationSlice";
+import { fetchDepartments, showDepartments } from "store/slices/departmentSlice";
 
-import { activeInactiveOptions as STATUS_OPTS } from "global/constant";
+const CURRENCY = "SAR";
 
 const AddDesignation = () => {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
+  const dispatch = useDispatch();
   const { id } = useParams();
   const isRTL = i18n.language === "ar";
 
-  const existing = useMemo(
-    () => FAKE_DESIGNATIONS.find((d) => d.id === id),
-    [id],
-  );
+  const existing = useSelector(showCurrentDesignation);
+  const loading = useSelector(showCurrentDesignationLoading);
+  const departments = useSelector(showDepartments);
+
+  useEffect(() => {
+    dispatch(fetchDepartments());
+    if (id) dispatch(fetchDesignationById(id));
+    return () => dispatch(clearCurrentDesignation());
+  }, [id, dispatch]);
 
   const deptOpts = useMemo(
-    () => [
-      { id: "", title: "— Select Department —" },
-      ...FAKE_DEPARTMENTS.map((d) => ({ id: d.name, title: d.name })),
-    ],
-    [],
+    () => departments.map((d) => ({ id: d.id, title: d.name })),
+    [departments],
   );
 
-  const [selLevel, setSelLevel] = useState(DESIGNATION_LEVELS[4]);
-  const [selGrade, setSelGrade] = useState(DESIGNATION_GRADES[3]);
+  const [selLevel, setSelLevel] = useState(designationLevelOptions[4]);
+  const [selGrade, setSelGrade] = useState(designationGradeOptions[3]);
   const [selStatus, setSelStatus] = useState(STATUS_OPTS[0]);
-  const [selDept, setSelDept] = useState(deptOpts[0]);
+  const [selDept, setSelDept] = useState(null);
 
   const {
     register,
     handleSubmit,
     reset,
+    setValue,
+    trigger,
     formState: { errors },
   } = useForm({
     defaultValues: {
@@ -56,13 +68,11 @@ const AddDesignation = () => {
       minSalary: "",
       maxSalary: "",
       overtimeRate: "",
-      description: "",
-      responsibilities: "",
     },
   });
 
   useEffect(() => {
-    if (existing) {
+    if (existing && existing.id === id) {
       reset({
         code: existing.code || "",
         title: existing.title || "",
@@ -70,24 +80,24 @@ const AddDesignation = () => {
         minSalary: existing.minSalary || "",
         maxSalary: existing.maxSalary || "",
         overtimeRate: existing.overtimeRate || "",
-        description: existing.description || "",
-        responsibilities: existing.responsibilities || "",
       });
-      const lvl = DESIGNATION_LEVELS.find((l) => l.id === existing.level);
+      const lvl = designationLevelOptions.find((l) => l.id === existing.level);
       if (lvl) setSelLevel(lvl);
-      const grd = DESIGNATION_GRADES.find((g) => g.id === existing.grade);
+      const grd = designationGradeOptions.find((g) => g.id === existing.grade);
       if (grd) setSelGrade(grd);
       const st = STATUS_OPTS.find((s) => s.id === existing.status);
       if (st) setSelStatus(st);
-      const dept = deptOpts.find((d) => d.id === existing.department);
+      const dept = deptOpts.find((d) => d.id === existing.departmentId);
       if (dept) setSelDept(dept);
     }
-  }, [existing, reset, deptOpts]);
+  }, [existing, id, reset, deptOpts]);
 
-  const onSubmit = (data) => {
+  // The backend only lets admin/merchant accounts write designations; when a
+  // super_admin submits, the API's rejection message is shown as-is.
+  const onSubmit = async (data) => {
     if (data.minSalary !== "" && data.maxSalary !== ""
       && Number(data.maxSalary) < Number(data.minSalary)) {
-      toast.error("Max salary must be greater than or equal to min salary");
+      toast.error(t("designation:max_gte_min", "Max salary must be greater than or equal to min salary"));
       return;
     }
     const payload = {
@@ -98,15 +108,29 @@ const AddDesignation = () => {
       level: selLevel?.id,
       grade: selGrade?.id,
       status: selStatus?.id,
-      department: selDept?.id,
+      departmentId: selDept?.id,
     };
-    if (existing) updateDesignation(existing.id, payload);
-    else addDesignation(payload);
-    toast.success(
-      existing ? t("designation:update_success") : t("designation:save_success"),
-    );
-    navigate("/designations");
+    try {
+      if (id) {
+        await dispatch(updateDesignation({ id, data: payload })).unwrap();
+        toast.success(t("designation:update_success"));
+      } else {
+        await dispatch(createDesignation(payload)).unwrap();
+        toast.success(t("designation:save_success"));
+      }
+      navigate("/designations");
+    } catch (err) {
+      toast.error(err || t("designation:save_failed"));
+    }
   };
+
+  if (id && loading && !existing) {
+    return (
+      <div className="flex justify-center py-20">
+        <FaSpinner className="text-3xl animate-spin" />
+      </div>
+    );
+  }
 
   return (
     <div className="relative min-h-[60vh] overflow-hidden">
@@ -122,7 +146,7 @@ const AddDesignation = () => {
           />
           <div>
             <h1 className="text-3xl font-bold tracking-tight">
-              {existing
+              {id
                 ? t("designation:edit_designation")
                 : t("designation:add_designation")}
             </h1>
@@ -141,8 +165,12 @@ const AddDesignation = () => {
               label={t("designation:code")}
               name="code"
               register={register}
+              errors={errors}
               required
               placeholder="DES-001"
+              pattern={/[A-Za-z0-9\-_]/}
+              minLength={2}
+              maxLength={100}
             />
             <FormInput
               label={t("designation:title")}
@@ -161,6 +189,8 @@ const AddDesignation = () => {
               register={register}
               errors={errors}
               placeholder="e.g. FM"
+              pattern={/[A-Za-z0-9\-_]/}
+              minLength={2}
               maxLength={20}
             />
 
@@ -169,30 +199,51 @@ const AddDesignation = () => {
               data={deptOpts}
               selected={selDept}
               setSelected={setSelDept}
-              hideClear
-              classes="!h-[46px] !rounded-lg"
+              name="departmentId"
+              valueKey="id"
+              register={register}
+              setValue={setValue}
+              trigger={trigger}
+              errors={errors}
+              required
+              placeholder={t("designation:select_department")}
             />
 
             <FormInput
-              label={`${t("designation:min_salary")} (SAR)`}
+              label={`${t("designation:min_salary")} (${CURRENCY})`}
               name="minSalary"
               register={register}
+              errors={errors}
               type="number"
               placeholder="0.00"
+              min={0}
+              decimal
+              decimalPlaces={3}
+              maxLength={10}
             />
             <FormInput
-              label={`${t("designation:max_salary")} (SAR)`}
+              label={`${t("designation:max_salary")} (${CURRENCY})`}
               name="maxSalary"
               register={register}
+              errors={errors}
               type="number"
               placeholder="0.00"
+              min={0}
+              decimal
+              decimalPlaces={3}
+              maxLength={10}
             />
             <FormInput
-              label={`${t("designation:overtime_rate")} (SAR/hr)`}
+              label={`${t("designation:overtime_rate")} (${CURRENCY}/hr)`}
               name="overtimeRate"
               register={register}
+              errors={errors}
               type="number"
               placeholder="0.00"
+              min={0}
+              decimal
+              decimalPlaces={3}
+              maxLength={10}
             />
 
             <SelectDropdown
@@ -202,25 +253,6 @@ const AddDesignation = () => {
               setSelected={setSelStatus}
               hideClear
               classes="!h-[46px] !rounded-lg"
-            />
-
-            <FormTextarea
-              wrapperClass="lg:col-span-3"
-              label={t("designation:description")}
-              name="description"
-              register={register}
-              errors={errors}
-              rows={3}
-              placeholder={t("designation:description_placeholder")}
-            />
-            <FormTextarea
-              wrapperClass="lg:col-span-3"
-              label={t("designation:responsibilities")}
-              name="responsibilities"
-              register={register}
-              errors={errors}
-              rows={3}
-              placeholder={t("designation:responsibilities_placeholder")}
             />
           </div>
 
@@ -233,7 +265,7 @@ const AddDesignation = () => {
             />
             <Button
               type="submit"
-              title={existing ? t("update") : t("save")}
+              title={id ? t("update") : t("save")}
               btn="primary"
               className="!rounded-md !bg-[var(--color-teal-500)] hover:!bg-[var(--color-teal-600)] !border-0"
             />

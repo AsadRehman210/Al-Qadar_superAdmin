@@ -29,5 +29,8 @@
   "created_at": "Created At",
   "actions": "Actions",
   "basic_info": "Basic Information",
-  "summary": "Summary"
+  "summary": "Summary",
+  "max_gte_min": "Maximum salary must be greater than or equal to minimum salary",
+  "save_failed": "Failed to save designation",
+  "select_department": "Select a department"
 }

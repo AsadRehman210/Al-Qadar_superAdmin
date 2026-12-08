@@ -1,4 +1,4 @@
-﻿import { useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { TabGroup, TabList, Tab, TabPanels, TabPanel } from "@headlessui/react";
@@ -32,9 +32,9 @@ const stockStatusLabel = (qty, minQty) => {
 };
 
 const InfoRow = ({ label, value }) => (
-  <div className="flex flex-col sm:flex-row sm:items-center gap-1 py-3 border-b border-slate-100 dark:border-white/10 last:border-0">
+  <div className="flex flex-col sm:flex-row sm:items-start gap-1 py-3 border-b border-slate-100 dark:border-white/10 last:border-0 min-w-0">
     <span className="text-sm text-slate-500 dark:text-white/50 sm:w-40 shrink-0">{label}</span>
-    <span className="text-sm font-medium text-slate-900 dark:text-white">{value || "—"}</span>
+    <span className="text-sm font-medium text-slate-900 dark:text-white min-w-0 flex-1 break-all">{value || "—"}</span>
   </div>
 );
 
@@ -376,7 +376,7 @@ const WarehouseDetail = () => {
                         </td>
                         <td className="px-4 py-3 text-slate-500 tabular-nums">{a.balanceBefore}</td>
                         <td className="px-4 py-3 font-semibold text-slate-900 dark:text-white tabular-nums">{a.balanceAfter}</td>
-                        <td className="px-4 py-3 text-slate-500 max-w-[200px] truncate" title={a.reason}>{a.reason}</td>
+                        <td className="px-4 py-3 text-slate-500 max-w-[200px]" title={a.reason}>{a.reason}</td>
                       </tr>
                     ))}
                   </tbody>

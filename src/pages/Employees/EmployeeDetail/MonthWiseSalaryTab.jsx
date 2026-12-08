@@ -6,7 +6,7 @@ import {
   Transition,
   TransitionChild,
 } from "@headlessui/react";
-import { HiOutlineDocumentText, HiOutlineArrowDownTray } from "react-icons/hi2";
+import { HiOutlineDocumentText, HiOutlineArrowDownTray, HiOutlineCurrencyDollar } from "react-icons/hi2";
 import { IoClose } from "react-icons/io5";
 import { FaAngleLeft, FaAngleRight } from "react-icons/fa6";
 import Pagination from "components/Pagination";
@@ -14,9 +14,17 @@ import SelectDropdown from "components/SelectDropdown";
 import { rows } from "global/constant";
 import dayjs from "dayjs";
 
+import { FaSpinner } from "react-icons/fa";
+
 const ONES = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
 const TENS = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
 const TEENS = ["Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"];
+
+const formatAmount = (value, fractionDigits = 2) =>
+  (parseFloat(value) || 0).toLocaleString("en-US", {
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
+  });
 
 const numberToWords = (n) => {
   if (n === 0) return "Zero";
@@ -29,30 +37,37 @@ const numberToWords = (n) => {
   return ONES[num] || "";
 };
 
-import { salaryAllowanceKeys as ALLOWANCE_KEYS, salaryDeductionKeys as DEDUCTION_KEYS } from "global/constant";
+// Earnings/deductions breakdown shown on the slip — sourced straight from
+// the real payroll line's own component fields (see payroll-run-model.ts),
+// not an estimate.
+const EARNING_ITEMS = [
+  { key: "basic", label: "basic_pay" },
+  { key: "hra", label: "hra" },
+  { key: "medical", label: "medical_allowance" },
+  { key: "transport", label: "transport_allowance" },
+  { key: "food", label: "food_allowance" },
+  { key: "mobile", label: "mobile_allowance" },
+  { key: "overtime", label: "overtime" },
+  { key: "bonus", label: "bonus" },
+  { key: "arrears", label: "arrears" },
+];
+const DEDUCTION_ITEMS = [
+  { key: "pfEmployee", label: "pf_employee" },
+  { key: "incomeTax", label: "tax" },
+  { key: "insurance", label: "insurance_deduction" },
+  { key: "loanDeduction", label: "loan_deduction" },
+  { key: "advance", label: "advance_salary" },
+  { key: "attendanceDeduction", label: "attendance_deduction" },
+  { key: "otherDeductions", label: "other_deductions" },
+];
+const SLIP_ROWS = Math.max(EARNING_ITEMS.length, DEDUCTION_ITEMS.length);
 
-const getFakeMonthlySalary = (emp) => {
-  const basic = parseFloat(emp?.basic_salary) || 15000;
-  const allowances = parseFloat(emp?.allowances) || 3000;
-  const deductions = parseFloat(emp?.deductions) || 500;
-  const months = [];
-  for (let i = 0; i < 24; i++) {
-    const d = dayjs().subtract(i, "month");
-    months.push({
-      month: d.format("YYYY-MM"),
-      monthLabel: d.format("MMMM YYYY"),
-      basic_salary: basic,
-      allowances,
-      deductions,
-      net_salary: basic + allowances - deductions,
-      payment_date: d.endOf("month").format("YYYY-MM-DD"),
-      payment_status: i < 2 ? "Paid" : "Pending",
-    });
-  }
-  return months.reverse();
-};
-
-const MonthWiseSalaryTab = ({ data }) => {
+// `payrollHistory` is this employee's real line across every non-draft,
+// non-cancelled Payroll Run (see payroll-run-service.getByEmployee) —
+// [{ runId, runNumber, month, runStatus, line }], newest first. `employee`
+// supplies the identity fields (name/department/designation) the slip
+// header needs.
+const MonthWiseSalaryTab = ({ employee, payrollHistory, payrollHistoryLoading }) => {
   const { t } = useTranslation();
   const [selectedSlip, setSelectedSlip] = useState(null);
   const [isDownloading, setIsDownloading] = useState(false);
@@ -60,62 +75,18 @@ const MonthWiseSalaryTab = ({ data }) => {
   const [selRows, setSelRows] = useState(rows[0]);
   const slipRef = useRef(null);
 
-  const fullList = getFakeMonthlySalary(data);
+  const fullList = payrollHistory || [];
   const totalPages = Math.ceil(fullList.length / selRows?.id) || 1;
   const startIndex = (page - 1) * selRows?.id;
-  const monthlyData = fullList.slice(startIndex, startIndex + selRows?.id);
+  const pageRecords = fullList.slice(startIndex, startIndex + selRows?.id);
 
   const handlePageClick = (event) => {
     setPage(event.selected + 1);
   };
-  const formatAmount = (val) =>
-    (parseFloat(val) || 0).toLocaleString();
+  const fmtMonth = (m) => (m ? dayjs(`${m}-01`).format("MMMM YYYY") : "-");
 
-  const getEarningsBreakdown = (row) => {
-    const basic = row.basic_salary;
-    const transport = parseFloat(data?.transport_allowance) || 0;
-    const otherKeys = ALLOWANCE_KEYS.filter((k) => k !== "transport_allowance");
-    const otherAll = data?.hra != null ? otherKeys.reduce((s, k) => s + (parseFloat(data?.[k]) || 0), 0) : 0;
-    const transportVal = data?.transport_allowance != null ? transport : Math.round(row.allowances * 0.35);
-    const otherVal = data?.hra != null ? otherAll : Math.max(0, row.allowances - transportVal);
-    return [
-      { label: "basic_pay", val: basic },
-      { label: "transport_allowance", val: transportVal },
-      { label: "other_allowances", val: otherVal },
-    ];
-  };
-
-  const getDeductionsBreakdown = (row) => {
-    const tax = parseFloat(data?.tax) || 0;
-    const loanAdv = (parseFloat(data?.loan_deduction) || 0) + (parseFloat(data?.advance_salary) || 0);
-    const otherKeys = DEDUCTION_KEYS.filter((k) => !["tax", "loan_deduction", "advance_salary"].includes(k));
-    const otherFromData = otherKeys.reduce((s, k) => s + (parseFloat(data?.[k]) || 0), 0);
-    const taxVal = data?.tax != null ? tax : Math.round(row.deductions * 0.4);
-    const loanVal = data?.loan_deduction != null ? loanAdv : Math.round(row.deductions * 0.35);
-    const otherVal = data?.tax != null ? otherFromData : Math.max(0, row.deductions - taxVal - loanVal);
-    return [
-      { label: "tax", val: taxVal },
-      { label: "loan_advances", val: loanVal },
-      { label: "other_deductions", val: otherVal },
-    ];
-  };
-
-  const openSlip = (row) => {
-    const totalAllowances = data?.hra != null
-      ? ALLOWANCE_KEYS.reduce((s, k) => s + (parseFloat(data?.[k]) || 0), 0)
-      : row.allowances;
-    const totalDeductions = data?.tax != null
-      ? DEDUCTION_KEYS.reduce((s, k) => s + (parseFloat(data?.[k]) || 0), 0)
-      : row.deductions;
-    const earnings = getEarningsBreakdown(row);
-    const deductions = getDeductionsBreakdown(row);
-    setSelectedSlip({
-      ...row,
-      totalAllowances: data?.hra != null ? totalAllowances : row.allowances,
-      totalDeductions: data?.tax != null ? totalDeductions : row.deductions,
-      earnings,
-      deductions,
-    });
+  const openSlip = (record) => {
+    setSelectedSlip(record);
   };
 
   const closeSlip = () => setSelectedSlip(null);
@@ -142,7 +113,7 @@ const MonthWiseSalaryTab = ({ data }) => {
       const w = imgW * ratio;
       const h = imgH * ratio;
       pdf.addImage(imgData, "PNG", 10, 10, w, h);
-      pdf.save(`Salary_Slip_${selectedSlip.monthLabel.replace(/\s/g, "_")}.pdf`);
+      pdf.save(`Salary_Slip_${(selectedSlip.month || "").replace("-", "_")}.pdf`);
     } catch (err) {
       console.error("Download error:", err);
     } finally {
@@ -150,87 +121,111 @@ const MonthWiseSalaryTab = ({ data }) => {
     }
   };
 
-  const fullName =
-    [data?.first_name || data?.name?.split?.(" ")[0], data?.last_name || data?.name?.split?.(" ")[1]]
-      .filter(Boolean)
-      .join(" ") || "-";
+  const fullName = [employee?.first_name, employee?.last_name].filter(Boolean).join(" ") || "-";
+
+  if (payrollHistoryLoading) {
+    return (
+      <div className="flex items-center justify-center py-10">
+        <FaSpinner className="animate-spin text-2xl text-slate-400" />
+      </div>
+    );
+  }
+
+  if (!fullList.length) {
+    return (
+      <div className="relative overflow-hidden rounded-2xl border border-slate-200 dark:border-white/20 bg-white dark:bg-white/5 p-10 text-center">
+        <div className="mx-auto w-14 h-14 rounded-2xl bg-teal-500/10 dark:bg-teal-500/20 flex items-center justify-center mb-4">
+          <HiOutlineCurrencyDollar className="h-7 w-7 text-teal-600 dark:text-teal-400" />
+        </div>
+        <p className="font-semibold text-slate-800 dark:text-white">
+          {t("employees:no_payroll_history")}
+        </p>
+        <p className="text-sm text-slate-500 dark:text-white/50 mt-1">
+          {t("employees:no_payroll_history_hint")}
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
-      <div className="overflow-x-auto rounded-2xl overflow-hidden border border-slate-200 dark:border-white/10">
+      <div className="overflow-x-auto rounded-md overflow-hidden border border-slate-200 dark:border-white/10">
         <div className="min-w-[900px]">
           <table className="w-full border-collapse text-sm mb-0">
             <thead>
               <tr className="bg-[var(--color-btnPrimary)] border-none">
-                <th className="px-4 py-4 text-start font-semibold text-white/95 border-none whitespace-nowrap pl-6 rounded-tl-2xl">
+                <th className="px-4 py-4 text-start font-semibold text-white/95 border-none whitespace-nowrap pl-6 rounded-tl-md">
                   {t("employees:date")}
                 </th>
                 <th className="px-4 py-4 text-start font-semibold text-white/95 border-none whitespace-nowrap">
                   {t("employees:basic_salary")}
                 </th>
                 <th className="px-4 py-4 text-start font-semibold text-white/95 border-none whitespace-nowrap">
-                  {t("employees:allowances")}
+                  {t("employees:gross_earnings")}
                 </th>
                 <th className="px-4 py-4 text-start font-semibold text-white/95 border-none whitespace-nowrap">
-                  {t("employees:deductions")}
+                  {t("employees:total_deductions")}
                 </th>
                 <th className="px-4 py-4 text-start font-semibold text-white/95 border-none whitespace-nowrap">
-                  {t("employees:net_salary")}
+                  {t("employees:net_pay")}
                 </th>
                 <th className="px-4 py-4 text-start font-semibold text-white/95 border-none whitespace-nowrap">
                   {t("employees:payment_status")}
                 </th>
-                <th className="w-[100px] px-4 py-4 text-start font-semibold text-white/95 border-none whitespace-nowrap pr-6 rounded-tr-2xl">
+                <th className="w-[100px] px-4 py-4 text-start font-semibold text-white/95 border-none whitespace-nowrap pr-6 rounded-tr-md">
                   {t("employees:salary_slip")}
                 </th>
               </tr>
             </thead>
             <tbody>
-              {monthlyData.map((row) => (
-                <tr
-                  key={row.month}
-                  className="transition-colors border-b border-slate-100 dark:border-white/5 hover:bg-teal-50 dark:hover:bg-teal-500/10 last:[&_td]:border-b-0"
-                >
-                  <td className="px-4 py-4 align-middle text-slate-700 dark:text-white/90 pl-6 font-medium">
-                    {row.monthLabel}
-                  </td>
-                  <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/90">
-                    {formatAmount(row.basic_salary)}
-                  </td>
-                  <td className="px-4 py-4 align-middle text-emerald-600 dark:text-emerald-400">
-                    +{formatAmount(row.allowances)}
-                  </td>
-                  <td className="px-4 py-4 align-middle text-rose-600 dark:text-rose-400">
-                    -{formatAmount(row.deductions)}
-                  </td>
-                  <td className="px-4 py-4 align-middle font-semibold text-teal-600 dark:text-teal-400">
-                    {formatAmount(row.net_salary)}
-                  </td>
-                  <td className="px-4 py-4 align-middle">
-                    <span
-                      className={`inline-flex px-3 py-1 rounded-full text-xs font-semibold ${
-                        row.payment_status === "Paid"
-                          ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300"
-                          : "bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300"
+              {pageRecords.map((record) => {
+                const line = record.line || {};
+                return (
+                  <tr
+                    key={record.runId}
+                    className="transition-colors border-b border-slate-100 dark:border-white/5 hover:bg-teal-50 dark:hover:bg-teal-500/10 last:[&_td]:border-b-0"
+                  >
+                    <td className="px-4 py-4 align-middle text-slate-700 dark:text-white/90 pl-6 font-medium">
+                      {fmtMonth(record.month)}
+                    </td>
+                    <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/90">
+                      {formatAmount(line.basic)}
+                    </td>
+                    <td className="px-4 py-4 align-middle text-emerald-600 dark:text-emerald-400">
+                      {formatAmount(line.grossEarnings)}
+                    </td>
+                    <td className="px-4 py-4 align-middle text-rose-600 dark:text-rose-400">
+                      -{formatAmount(line.totalDeductions)}
+                    </td>
+                    <td className="px-4 py-4 align-middle font-semibold text-teal-600 dark:text-teal-400">
+                      {formatAmount(line.netPay)}
+                    </td>
+                    <td className="px-4 py-4 align-middle">
+                      <span
+                        className={`inline-flex whitespace-nowrap px-3 py-1 rounded-full text-xs font-semibold ${
+                          line.paymentStatus === "Paid"
+                            ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300"
+                            : "bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300"
                       }`}
-                    >
-                      {row.payment_status}
-                    </span>
-                  </td>
-                  <td className="px-4 py-4 align-middle pr-6">
-                    <div className="flex items-center justify-center gap-3">
-                      <button
-                        type="button"
-                        onClick={() => openSlip(row)}
-                        className="text-slate-500 dark:text-white/80 transition-all hover:text-teal-600 dark:hover:text-teal-300"
-                        title={t("employees:view_salary_slip")}
                       >
-                        <HiOutlineDocumentText className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
+                        {line.paymentStatus || "Pending"}
+                      </span>
+                    </td>
+                    <td className="px-4 py-4 align-middle pr-6">
+                      <div className="flex items-center justify-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() => openSlip(record)}
+                          className="text-slate-500 dark:text-white/80 transition-all hover:text-teal-600 dark:hover:text-teal-300"
+                          title={t("employees:view_salary_slip")}
+                        >
+                          <HiOutlineDocumentText className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -284,10 +279,10 @@ const MonthWiseSalaryTab = ({ data }) => {
               leaveFrom="opacity-100 scale-100"
               leaveTo="opacity-0 scale-95"
             >
-              <DialogPanel className="relative w-full max-w-[210mm] rounded-2xl bg-white shadow-xl overflow-hidden">
+              <DialogPanel className="relative w-full rounded-2xl bg-white shadow-xl overflow-hidden">
                 <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
                   <h3 className="text-lg font-semibold text-slate-900">
-                    {t("employees:salary_slip")} - {selectedSlip?.monthLabel}
+                    {t("employees:salary_slip")} - {fmtMonth(selectedSlip?.month)}
                   </h3>
                   <div className="flex items-center gap-2">
                     <button
@@ -330,7 +325,7 @@ const MonthWiseSalaryTab = ({ data }) => {
                             {t("employees:company_address")}
                           </p>
                           <p className="text-[10px] text-slate-500 mt-0.5">
-                            {t("employees:company_phone")} � {t("employees:company_email")}
+                            {t("employees:company_phone")} • {t("employees:company_email")}
                           </p>
                         </div>
                         <div className="text-right">
@@ -338,7 +333,10 @@ const MonthWiseSalaryTab = ({ data }) => {
                             {t("employees:salary_slip")}
                           </h1>
                           <p className="text-[10px] text-slate-600 mt-0.5">
-                            {t("employees:pay_period")}: {selectedSlip?.monthLabel}
+                            {t("employees:pay_period")}: {fmtMonth(selectedSlip?.month)}
+                          </p>
+                          <p className="text-[10px] text-slate-500 mt-0.5">
+                            {t("employees:payroll_run")}: {selectedSlip?.runNumber || "-"}
                           </p>
                         </div>
                       </div>
@@ -347,14 +345,13 @@ const MonthWiseSalaryTab = ({ data }) => {
                       <div className="grid grid-cols-2 gap-4 p-4 pb-3">
                         <div className="space-y-1">
                           <p className="text-[10px]"><span className="font-semibold text-slate-900">{t("employees:employee_name")}:</span> <span className="text-slate-700">{fullName}</span></p>
-                          <p className="text-[10px]"><span className="font-semibold text-slate-900">{t("employees:employee_id")}:</span> <span className="text-slate-700">{data?.employee_id || "-"}</span></p>
-                          <p className="text-[10px]"><span className="font-semibold text-slate-900">{t("employees:designation")}:</span> <span className="text-slate-700">{data?.role || "-"}</span></p>
-                          <p className="text-[10px]"><span className="font-semibold text-slate-900">{t("employees:date")}:</span> <span className="text-slate-700">{selectedSlip?.monthLabel}</span></p>
+                          <p className="text-[10px]"><span className="font-semibold text-slate-900">{t("employees:employee_id")}:</span> <span className="text-slate-700">{employee?.employeeCode || "-"}</span></p>
+                          <p className="text-[10px]"><span className="font-semibold text-slate-900">{t("employees:designation")}:</span> <span className="text-slate-700">{employee?.role || "-"}</span></p>
+                          <p className="text-[10px]"><span className="font-semibold text-slate-900">{t("employees:date")}:</span> <span className="text-slate-700">{fmtMonth(selectedSlip?.month)}</span></p>
                         </div>
                         <div className="space-y-1">
-                          <p className="text-[10px]"><span className="font-semibold text-slate-900">{t("employees:department")}:</span> <span className="text-slate-700">{data?.department || "-"}</span></p>
-                          <p className="text-[10px]"><span className="font-semibold text-slate-900">{t("employees:bank_ac_no")}:</span> <span className="text-slate-700">{data?.account_no || "-"}</span></p>
-                          <p className="text-[10px]"><span className="font-semibold text-slate-900">{t("employees:join_date")}:</span> <span className="text-slate-700">{data?.joining_date || "-"}</span></p>
+                          <p className="text-[10px]"><span className="font-semibold text-slate-900">{t("employees:department")}:</span> <span className="text-slate-700">{employee?.department || "-"}</span></p>
+                          <p className="text-[10px]"><span className="font-semibold text-slate-900">{t("employees:join_date")}:</span> <span className="text-slate-700">{employee?.joining_date || "-"}</span></p>
                         </div>
                       </div>
 
@@ -366,19 +363,23 @@ const MonthWiseSalaryTab = ({ data }) => {
                           <div className="py-2 px-2 font-semibold text-slate-900 text-[10px]">{t("employees:deductions")}</div>
                           <div className="py-2 px-2 font-semibold text-slate-900 text-[10px] text-right">{t("employees:amount_pkr")}</div>
                         </div>
-                        {[0, 1, 2].map((i) => (
-                          <div key={i} className="grid grid-cols-4 border-b border-slate-100">
-                            <div className="py-1.5 px-2 text-slate-700 text-[10px]">{selectedSlip?.earnings?.[i] ? t(`employees:${selectedSlip.earnings[i].label}`) : ""}</div>
-                            <div className="py-1.5 px-2 text-slate-900 text-[10px] text-right font-medium">{selectedSlip?.earnings?.[i] ? formatAmount(selectedSlip.earnings[i].val) : ""}</div>
-                            <div className="py-1.5 px-2 text-slate-700 text-[10px]">{selectedSlip?.deductions?.[i] ? t(`employees:${selectedSlip.deductions[i].label}`) : ""}</div>
-                            <div className="py-1.5 px-2 text-slate-900 text-[10px] text-right font-medium">{selectedSlip?.deductions?.[i] ? formatAmount(selectedSlip.deductions[i].val) : ""}</div>
-                          </div>
-                        ))}
+                        {Array.from({ length: SLIP_ROWS }, (_, i) => {
+                          const earning = EARNING_ITEMS[i];
+                          const deduction = DEDUCTION_ITEMS[i];
+                          return (
+                            <div key={i} className="grid grid-cols-4 border-b border-slate-100">
+                              <div className="py-1.5 px-2 text-slate-700 text-[10px]">{earning ? t(`employees:${earning.label}`) : ""}</div>
+                              <div className="py-1.5 px-2 text-slate-900 text-[10px] text-right font-medium">{earning ? formatAmount(selectedSlip?.line?.[earning.key]) : ""}</div>
+                              <div className="py-1.5 px-2 text-slate-700 text-[10px]">{deduction ? t(`employees:${deduction.label}`) : ""}</div>
+                              <div className="py-1.5 px-2 text-slate-900 text-[10px] text-right font-medium">{deduction ? formatAmount(selectedSlip?.line?.[deduction.key]) : ""}</div>
+                            </div>
+                          );
+                        })}
                         <div className="grid grid-cols-4 border-t border-slate-300 bg-slate-50/50">
                           <div className="py-2 px-2 font-semibold text-slate-900 text-[10px]">{t("employees:gross_pay")}</div>
-                          <div className="py-2 px-2 font-semibold text-slate-900 text-[10px] text-right">{formatAmount(selectedSlip?.basic_salary + (selectedSlip?.totalAllowances || 0))}</div>
+                          <div className="py-2 px-2 font-semibold text-slate-900 text-[10px] text-right">{formatAmount(selectedSlip?.line?.grossEarnings)}</div>
                           <div className="py-2 px-2 font-semibold text-slate-900 text-[10px]">{t("employees:total_deductions")}</div>
-                          <div className="py-2 px-2 font-semibold text-slate-900 text-[10px] text-right">{formatAmount(selectedSlip?.totalDeductions || 0)}</div>
+                          <div className="py-2 px-2 font-semibold text-slate-900 text-[10px] text-right">{formatAmount(selectedSlip?.line?.totalDeductions)}</div>
                         </div>
                       </div>
 
@@ -386,14 +387,14 @@ const MonthWiseSalaryTab = ({ data }) => {
                       <div className="mx-4 mb-3 p-3 bg-slate-100 rounded border border-slate-200">
                         <div className="flex justify-between items-center">
                           <span className="font-bold text-slate-900 text-[10px]">{t("employees:net_pay_transfer")}</span>
-                          <span className="font-bold text-sm text-slate-900">{formatAmount(selectedSlip?.net_salary)}</span>
+                          <span className="font-bold text-sm text-slate-900">{formatAmount(selectedSlip?.line?.netPay)}</span>
                         </div>
                       </div>
 
                       {/* Footer */}
                       <div className="px-4 py-3 border-t border-slate-200 space-y-1">
                         <p className="text-[10px] font-semibold text-slate-900">
-                          {t("employees:in_words")}: {numberToWords(Math.floor(selectedSlip?.net_salary || 0))} {t("employees:rupees_only")}.
+                          {t("employees:in_words")}: {numberToWords(Math.floor(selectedSlip?.line?.netPay || 0))} {t("employees:rupees_only")}.
                         </p>
                         <p className="text-[9px] text-slate-500 italic text-center pt-1">
                           *{t("employees:salary_slip_footer")}

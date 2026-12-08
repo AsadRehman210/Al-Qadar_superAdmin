@@ -56,7 +56,7 @@ const CategoryDetail = () => {
             iconClass="!text-lg"
           />
           <div className="flex flex-col space-y-2 min-w-0 flex-1">
-            <h1 className="text-3xl font-bold tracking-tight">{row.name}</h1>
+            <h1 className="text-3xl font-bold tracking-tight break-all">{row.name}</h1>
             <p className="text-mutedForeground text-sm">
               {t("product:category_detail_title")}
               {row.parentCategoryId
@@ -79,7 +79,7 @@ const CategoryDetail = () => {
             <p className="text-xs font-medium text-slate-500 dark:text-white/60 mb-1">
               {t("product:category_name")}
             </p>
-            <p className="text-sm text-slate-900 dark:text-white/90">{row.name}</p>
+            <p className="text-sm text-slate-900 dark:text-white/90 break-all">{row.name}</p>
           </div>
           <div>
             <p className="text-xs font-medium text-slate-500 dark:text-white/60 mb-1">

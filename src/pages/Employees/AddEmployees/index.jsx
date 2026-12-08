@@ -1,7 +1,10 @@
-﻿import { useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { Tab, TabGroup, TabList, TabPanel, TabPanels } from "@headlessui/react";
+import { useDispatch, useSelector } from "react-redux";
 import { useTranslation } from "react-i18next";
+import moment from "moment";
+import { FaSpinner } from "react-icons/fa";
 import Button from "components/Button";
 import { FiArrowLeft, FiArrowRight } from "react-icons/fi";
 import PersonalDetails from "./PersonalDetails";
@@ -11,7 +14,14 @@ import Documents from "./Documents";
 import Salary from "./Salary";
 import { useParams, useNavigate } from "react-router";
 import { checkRoleAuth } from "global/helper";
-import { FAKE_EMPLOYEE_DETAIL } from "../employeesFakeData";
+import {
+  fetchEmployeeById,
+  showCurrentEmployee,
+  showCurrentEmployeeLoading,
+  clearCurrentEmployee,
+} from "store/slices/employeeSlice";
+
+const dateOrEmpty = (d) => (d ? moment(d).format("DD-MM-YYYY") : "");
 
 
 const TAB_CLASS =
@@ -25,15 +35,54 @@ const AddEmployees = () => {
   const { id } = useParams();
   const isRTL = i18n.language === "ar";
 
+  const dispatch = useDispatch();
+  const existing = useSelector(showCurrentEmployee);
+  const loading = useSelector(showCurrentEmployeeLoading);
+
   const methods = useForm({
     mode: "onChange",
-    // FAKE_EMPLOYEE_DETAIL is Ahmed Hassan's own seed record, reused here
-    // purely as convenient demo defaults for a fresh Add Employee form.
-    // employee_id must NOT come along for the ride — leaving it blank lets
-    // addEmployee() auto-generate a real, unique ID instead of every new
-    // hire silently colliding with Ahmed Hassan's "EMP-2024-001".
-    defaultValues: { ...FAKE_EMPLOYEE_DETAIL, employee_id: "" },
+    defaultValues: {},
   });
+
+  useEffect(() => {
+    if (id) dispatch(fetchEmployeeById(id));
+    return () => {
+      dispatch(clearCurrentEmployee());
+    };
+  }, [id, dispatch]);
+
+  // Populate the form once the real record has loaded. Field names match the
+  // backend 1:1; dates come back as ISO and need the DD-MM-YYYY the
+  // Datepicker components expect.
+  useEffect(() => {
+    if (existing && existing.id === id) {
+      methods.reset({
+        ...existing,
+        employeeCode: existing.employeeCode || "",
+        dob: dateOrEmpty(existing.dob),
+        national_id_expiry: dateOrEmpty(existing.national_id_expiry),
+        work_permit_expiry: dateOrEmpty(existing.work_permit_expiry),
+        joining_date: dateOrEmpty(existing.joining_date),
+        probation_end: dateOrEmpty(existing.probation_end),
+        resignation_date: dateOrEmpty(existing.resignation_date),
+        retirement_date: dateOrEmpty(existing.retirement_date),
+        termination_date: dateOrEmpty(existing.termination_date),
+        last_seen_date: dateOrEmpty(existing.last_seen_date),
+        education: existing.education?.length
+          ? existing.education.map((e) => ({ ...e, end_date: dateOrEmpty(e.end_date) }))
+          : undefined,
+        certificates: existing.certificates?.length
+          ? existing.certificates.map((c) => ({
+              ...c,
+              issue_date: dateOrEmpty(c.issue_date),
+              expiry_date: dateOrEmpty(c.expiry_date),
+            }))
+          : undefined,
+      });
+      setValidValues(4);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [existing, id]);
 
   const handleTabChange = (index) => {
     setSelectedIndex(index);
@@ -42,6 +91,14 @@ const AddEmployees = () => {
 
   if (id && !checkRoleAuth()) return null;
   if (!id && !checkRoleAuth()) return null;
+
+  if (id && loading && !existing) {
+    return (
+      <div className="flex items-center justify-center min-h-[40vh]">
+        <FaSpinner className="animate-spin text-2xl text-slate-400" />
+      </div>
+    );
+  }
 
   const panelClass =
     "bg-white dark:bg-white/10 dark:backdrop-blur-xl border border-slate-200 dark:border-white/20 rounded-3xl p-8 pl-9 border-l-4 !border-l-[var(--color-btnPrimary)] dark:border-l-teal-500/60 dark:[&_label]:!text-white/90 dark:[&_.font-medium]:!text-white/90 dark:[&_input]:!bg-white/10 dark:[&_input]:!border-white/20 dark:[&_input]:!text-white dark:[&_select]:!bg-white/10 dark:[&_select]:!border-white/20 dark:[&_select]:!text-white dark:[&_textarea]:!bg-white/10 dark:[&_textarea]:!border-white/20 dark:[&_textarea]:!text-white";
@@ -73,7 +130,7 @@ const AddEmployees = () => {
         </div>
 
         <FormProvider {...methods}>
-          <TabGroup selectedIndex={selectedIndex} onChange={handleTabChange}>
+          <TabGroup key={id && existing?.id !== id ? "loading" : id || "new"} selectedIndex={selectedIndex} onChange={handleTabChange}>
             <div className="overflow-x-auto">
               <TabList className="inline-flex items-center gap-1.5 p-1.5 bg-slate-100 dark:bg-white/10 rounded-lg border border-slate-200 dark:border-white/20 mb-7">
                 <Tab className={TAB_CLASS}>{t("employees:personal_details")}</Tab>
@@ -101,6 +158,7 @@ const AddEmployees = () => {
                   <PersonalDetails
                     setSelectedIndex={setSelectedIndex}
                     setValidValues={setValidValues}
+                    existing={id ? existing : null}
                   />
                 </div>
               </TabPanel>
@@ -112,6 +170,7 @@ const AddEmployees = () => {
                   <OfficialDetails
                     setSelectedIndex={setSelectedIndex}
                     setValidValues={setValidValues}
+                    existing={id ? existing : null}
                   />
                 </div>
               </TabPanel>
@@ -142,7 +201,7 @@ const AddEmployees = () => {
                 className={selectedIndex === 4 ? "block" : "hidden"}
               >
                 <div className={panelClass}>
-                  <Salary setSelectedIndex={setSelectedIndex} />
+                  <Salary setSelectedIndex={setSelectedIndex} id={id} />
                 </div>
               </TabPanel>
             </TabPanels>

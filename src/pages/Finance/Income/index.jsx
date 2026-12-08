@@ -1,4 +1,4 @@
-﻿import { useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import Button from "components/Button";
@@ -70,7 +70,7 @@ const Income = () => {
               >
                 <td className="px-4 py-3">{row.date}</td>
                 <td className="px-4 py-3">{row.source}</td>
-                <td className="px-4 py-3 max-w-[200px] truncate">{row.description}</td>
+                <td className="px-4 py-3 max-w-[200px]">{row.description}</td>
                 <td className="px-4 py-3 text-xs">{accountLabel(row.accountId)}</td>
                 <td className="px-4 py-3 text-end tabular-nums">
                   {fmt(row.amount)} {row.currency}

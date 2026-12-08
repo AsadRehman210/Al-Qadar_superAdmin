@@ -91,7 +91,7 @@ export default function SelectDropdown({
           )}`}
           disabled={disabled}
         >
-          <span className="truncate" id={name}>
+          <span className="" id={name}>
             {t(selected?.title) || t(placeholder) || t("select_here")}
           </span>
           {selected?.title && !hideClear && (

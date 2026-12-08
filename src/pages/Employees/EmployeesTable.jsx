@@ -1,7 +1,9 @@
 import { AiOutlineEdit, AiOutlineDelete } from "react-icons/ai";
 import { FiEye } from "react-icons/fi";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { useDispatch } from "react-redux";
+import { toast } from "react-toastify";
 import { Link } from "react-router";
 import ImageWithFallback from "components/ImageWithFallback";
 import ActionPopup from "components/ActionPopup";
@@ -10,33 +12,32 @@ import Pagination from "components/Pagination";
 import { FaAngleLeft, FaAngleRight } from "react-icons/fa6";
 import SelectDropdown from "components/SelectDropdown";
 import { checkRoleAuth } from "global/helper";
-import { rows } from "global/constant";
-import {
-  FAKE_EMPLOYEES,
-  EMPLOYEE_STATUS_BADGE,
-  EMPLOYEE_STATUS_OPTIONS,
-} from "./employeesFakeData";
+import { tableRows, employeeStatusOptions, employeeStatusBadge } from "global/constant";
+import { deleteEmployee } from "store/slices/employeeSlice";
 
 const statusLabel = (id) =>
-  EMPLOYEE_STATUS_OPTIONS.find((s) => s.id === id)?.title || id;
+  employeeStatusOptions.find((s) => s.id === id)?.title || id;
 
-
-const EmployeesTable = ({ data, page = 1, setPage }) => {
+const EmployeesTable = ({ data, loading, page = 1, setPage, selRows, setSelRows, totalPages = 1, onDeleted }) => {
   const { t } = useTranslation();
+  const dispatch = useDispatch();
   const popup = useRef();
-  const [selRows, setSelRows] = useState(rows[0]);
-  const fullList = data || FAKE_EMPLOYEES;
-
-  // Client-side pagination
-  const totalPages = Math.ceil(fullList.length / selRows?.id) || 1;
-  const startIndex = (page - 1) * selRows?.id;
-  const paginatedList = fullList.slice(startIndex, startIndex + selRows?.id);
+  const paginatedList = data || [];
 
   const handlePageClick = (event) => {
     setPage?.(event.selected + 1);
   };
 
-  const onDeleteEmployee = () => {
+  // Deletion is admin/merchant-only on the backend; a super_admin attempt
+  // surfaces the API's rejection message.
+  const onDeleteEmployee = async (id) => {
+    try {
+      await dispatch(deleteEmployee(id)).unwrap();
+      await onDeleted?.();
+      toast.success(t("employees:delete_success"));
+    } catch (err) {
+      toast.error(err || t("employees:delete_failed"));
+    }
     popup.current?.closeModal();
   };
 
@@ -71,24 +72,24 @@ const EmployeesTable = ({ data, page = 1, setPage }) => {
               </tr>
             </thead>
             <tbody>
-              <TableState loading={false} data={paginatedList} colSpan={7}>
+              <TableState loading={loading} data={paginatedList} colSpan={7}>
                 {paginatedList.map((emp) => (
                   <tr
-                    key={emp._id}
+                    key={emp.id}
                     className="transition-colors border-b border-slate-100 dark:border-white/5 hover:bg-teal-50 dark:hover:bg-teal-500/10 last:[&_td]:border-b-0"
                   >
                     <td className="px-4 py-4 align-middle text-slate-700 dark:text-white/90 pl-6 font-medium">
-                      {emp.employee_id}
+                      {emp.employeeCode}
                     </td>
                     <td className="px-4 py-4 align-middle">
                       <div className="flex items-center gap-3">
                         <ImageWithFallback
                           src={emp.image}
-                          alt={emp.name}
+                          alt={`${emp.first_name || ""} ${emp.last_name || ""}`}
                           className="w-12 h-12 rounded-xl object-cover border-2 border-teal-500/20 dark:border-teal-500/40"
                         />
                         <span className="font-semibold text-slate-900 dark:text-white">
-                          {emp.name}
+                          {emp.first_name} {emp.last_name}
                         </span>
                       </div>
                     </td>
@@ -96,15 +97,15 @@ const EmployeesTable = ({ data, page = 1, setPage }) => {
                       {emp.email}
                     </td>
                     <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/90">
-                      {emp.department}
+                      {emp.departmentName || "—"}
                     </td>
                     <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/90">
-                      {emp.role}
+                      {emp.designationName || "—"}
                     </td>
                     <td className="px-4 py-4 align-middle">
                       <span
                         className={`inline-flex px-3 py-1 rounded-full text-xs font-semibold ${
-                          EMPLOYEE_STATUS_BADGE[emp.status] ||
+                          employeeStatusBadge[emp.status] ||
                           "bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-white/70"
                         }`}
                       >
@@ -115,7 +116,7 @@ const EmployeesTable = ({ data, page = 1, setPage }) => {
                       <div className="flex items-center justify-center gap-3">
                         {checkRoleAuth() && (
                           <Link
-                            to={`/employees/details/${emp._id}`}
+                            to={`/employees/details/${emp.id}`}
                             className="text-slate-500 dark:text-white/80 transition-all hover:text-teal-600 dark:hover:text-teal-300"
                             title={t("view")}
                           >
@@ -124,7 +125,7 @@ const EmployeesTable = ({ data, page = 1, setPage }) => {
                         )}
                         {checkRoleAuth() && (
                           <Link
-                            to={`/employees/edit/${emp._id}`}
+                            to={`/employees/edit/${emp.id}`}
                             className="text-slate-500 dark:text-white/80 transition-all hover:text-teal-600 dark:hover:text-teal-300"
                             title={t("edit")}
                           >
@@ -134,7 +135,7 @@ const EmployeesTable = ({ data, page = 1, setPage }) => {
                         {checkRoleAuth() && (
                           <button
                             type="button"
-                            onClick={() => popup.current?.openModal(emp._id)}
+                            onClick={() => popup.current?.openModal(emp.id)}
                             className="text-slate-500 dark:text-white/80 transition-all hover:text-teal-600 dark:hover:text-teal-300"
                             title={t("delete")}
                           >
@@ -154,12 +155,9 @@ const EmployeesTable = ({ data, page = 1, setPage }) => {
       <div className="flex items-center flex-wrap gap-4 mt-6 pt-5 border-t border-slate-200 dark:border-white/20 [&_.pagination_li.selected_a]:!bg-gradient-to-br [&_.pagination_li.selected_a]:!from-teal-500 [&_.pagination_li.selected_a]:!to-teal-600 [&_.pagination_li.selected_a]:!border-transparent [&_.pagination_li.selected_a]:!text-white [&_.pagination_li_a:hover]:!text-teal-600 [&_.pagination_li_a:hover]:!bg-teal-50 dark:[&_.pagination_li_a:hover]:!border-teal-500 dark:[&_.pagination_li_a:hover]:!text-teal-300 dark:[&_.pagination_li_a:hover]:!bg-teal-500/20">
         <div className="flex items-center gap-4">
           <SelectDropdown
-            data={rows}
+            data={tableRows}
             selected={selRows}
-            setSelected={(newVal) => {
-              setSelRows(newVal);
-              setPage?.(1);
-            }}
+            setSelected={setSelRows}
             hideClear
             classes="!h-10 !rounded-lg"
           />

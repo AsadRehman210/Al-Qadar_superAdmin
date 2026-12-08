@@ -1,4 +1,4 @@
-﻿import { useMemo, useRef, useState } from "react";
+﻿import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FiEdit2, FiTrash2, FiClock } from "react-icons/fi";
 import { IoAdd } from "react-icons/io5";
@@ -6,15 +6,13 @@ import { useForm } from "react-hook-form";
 import Button from "components/Button";
 import FormInput from "components/FormInput";
 import ActionPopup from "components/ActionPopup";
-import AdminMerchantFilter from "components/AdminMerchantFilter";
-import { matchesScope } from "global/scopeFilter";
 import {
   getShifts,
   addShift,
   updateShift,
   deleteShift,
   calcShiftWorkingHours,
-} from "./shiftsFakeData";
+} from "./shiftsStore";
 
 const ShiftForm = ({ existing, onDone }) => {
   const { t } = useTranslation();
@@ -76,10 +74,8 @@ const Shifts = () => {
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
-  const [scope, setScope] = useState({ adminId: null, merchantId: null });
   const [, setTick] = useState(0);
-  const allShifts = getShifts();
-  const list = useMemo(() => allShifts.filter((s) => matchesScope(s, scope)), [allShifts, scope]);
+  const list = getShifts();
 
   return (
     <div className="relative min-h-[60vh] overflow-hidden">
@@ -100,8 +96,6 @@ const Shifts = () => {
             className="!w-auto !rounded-md !h-10 !px-4 !border-0 !text-white !bg-teal-500 hover:!bg-teal-600"
           />
         </div>
-
-        <AdminMerchantFilter onChange={setScope} />
 
         {showForm && !editing && (
           <ShiftForm onDone={() => { setShowForm(false); setTick((n) => n + 1); }} />

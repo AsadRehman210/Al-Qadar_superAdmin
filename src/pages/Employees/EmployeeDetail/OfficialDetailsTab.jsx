@@ -4,13 +4,9 @@ import {
   FiCalendar,
   FiUser,
   FiMapPin,
-  FiClock,
   FiCheckCircle,
 } from "react-icons/fi";
-import {
-  EMPLOYEE_STATUS_BADGE,
-  EMPLOYEE_STATUS_OPTIONS,
-} from "../employeesFakeData";
+import { employeeStatusBadge, employeeStatusOptions } from "global/constant";
 
 const OfficialDetailsTab = ({ data }) => {
   const { t } = useTranslation();
@@ -25,10 +21,10 @@ const OfficialDetailsTab = ({ data }) => {
   ];
 
   const statusLabel =
-    EMPLOYEE_STATUS_OPTIONS.find((s) => s.id === data?.status)?.title ||
+    employeeStatusOptions.find((s) => s.id === data?.status)?.title ||
     data?.status;
   const statusBadgeClass =
-    EMPLOYEE_STATUS_BADGE[data?.status] ||
+    employeeStatusBadge[data?.status] ||
     "bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-white/70";
 
   const LIFECYCLE_DATE_FIELD = {
@@ -43,7 +39,6 @@ const OfficialDetailsTab = ({ data }) => {
   const statusFields = [
     { icon: FiBriefcase, label: t("employees:employment_type"), value: data?.employment_type },
     ...(lifecycleDate ? [{ icon: FiCalendar, label: lifecycleDate.label, value: lifecycleDate.value }] : []),
-    { icon: FiClock, label: t("employees:shift_type"), value: data?.shift_type },
   ];
 
   return (

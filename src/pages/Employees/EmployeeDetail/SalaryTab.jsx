@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { useSelector } from "react-redux";
 import {
   HiOutlineCurrencyDollar,
   HiOutlineMinusCircle,
@@ -7,16 +8,56 @@ import {
 import { FiCreditCard, FiCalendar } from "react-icons/fi";
 
 import { salaryAllowanceKeys as ALLOWANCE_KEYS, salaryDeductionKeys as DEDUCTION_KEYS } from "global/constant";
+import { showSalaryLoading } from "store/slices/salarySlice";
+import { FaSpinner } from "react-icons/fa";
 
-const SalaryTab = ({ data }) => {
+// `salary` is the employee's real, current /api/salary/employee/:id record —
+// allowances/deductions are nested objects there (see salary-model.ts), not
+// flat top-level keys, and gross_salary/net_salary are always server-computed.
+const formatAmount = (value, fractionDigits = 2) =>
+  (parseFloat(value) || 0).toLocaleString("en-US", {
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
+  });
+
+const SalaryTab = ({ salary }) => {
   const { t } = useTranslation();
+  const isLoading = useSelector(showSalaryLoading);
 
-  const basicSalary = parseFloat(data?.basic_salary) || 15000;
-  const totalAllowances = data?.total_allowances ??
-    (ALLOWANCE_KEYS.reduce((sum, key) => sum + (parseFloat(data?.[key]) || 0), 0) || parseFloat(data?.allowances) || 3000);
-  const totalDeductions = data?.total_deductions ??
-    (DEDUCTION_KEYS.reduce((sum, key) => sum + (parseFloat(data?.[key]) || 0), 0) || parseFloat(data?.deductions) || 500);
-  const netSalary = data?.net_salary ?? basicSalary + totalAllowances - totalDeductions;
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-10">
+        <FaSpinner className="animate-spin text-2xl text-slate-400" />
+      </div>
+    );
+  }
+
+  if (!salary) {
+    return (
+      <div className="relative overflow-hidden rounded-2xl border border-slate-200 dark:border-white/20 bg-white dark:bg-white/5 p-10 text-center">
+        <div className="mx-auto w-14 h-14 rounded-2xl bg-teal-500/10 dark:bg-teal-500/20 flex items-center justify-center mb-4">
+          <HiOutlineCurrencyDollar className="h-7 w-7 text-teal-600 dark:text-teal-400" />
+        </div>
+        <p className="font-semibold text-slate-800 dark:text-white">
+          {t("employees:no_salary_record")}
+        </p>
+        <p className="text-sm text-slate-500 dark:text-white/50 mt-1">
+          {t("employees:no_salary_record_hint")}
+        </p>
+      </div>
+    );
+  }
+
+  const basicSalary = parseFloat(salary.basic_salary) || 0;
+  const totalAllowances = ALLOWANCE_KEYS.reduce(
+    (sum, key) => sum + (parseFloat(salary.allowances?.[key]) || 0),
+    0,
+  );
+  const totalDeductions = DEDUCTION_KEYS.reduce(
+    (sum, key) => sum + (parseFloat(salary.deductions?.[key]) || 0),
+    0,
+  );
+  const netSalary = salary.net_salary ?? basicSalary + totalAllowances - totalDeductions;
 
   const allowanceItems = [
     { key: "hra", label: t("employees:hra") },
@@ -43,8 +84,7 @@ const SalaryTab = ({ data }) => {
     </div>
   );
 
-  const formatAmount = (val) =>
-    typeof val === "number" ? val.toLocaleString() : (parseFloat(val) || 0).toLocaleString();
+  const fmtDate = (d) => (d ? new Date(d).toLocaleDateString() : "-");
 
   return (
     <div className="space-y-6">
@@ -76,17 +116,6 @@ const SalaryTab = ({ data }) => {
             <p className="text-xl font-bold text-teal-700 dark:text-teal-300 mt-1">{formatAmount(netSalary)}</p>
           </div>
         </div>
-        {/* Overtime Rate highlight */}
-        {data?.overtime_rate != null && (
-          <div className="relative mt-3 flex items-center gap-3 p-3 rounded-xl bg-amber-50/80 dark:bg-amber-500/10 border border-amber-100 dark:border-amber-500/20">
-            <div className="shrink-0 w-8 h-8 rounded-lg bg-amber-500/20 flex items-center justify-center text-amber-600">⏱</div>
-            <div>
-              <p className="text-xs font-medium text-amber-700 dark:text-amber-400 uppercase">{t("employees:overtime_rate")}</p>
-              <p className="font-bold text-amber-800 dark:text-amber-300">SAR {formatAmount(data.overtime_rate)} / {t("employees:hour")}</p>
-            </div>
-            <p className="ltr:ml-auto rtl:mr-auto text-xs text-amber-600 dark:text-amber-400">{t("employees:overtime_rate_hint")}</p>
-          </div>
-        )}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -106,19 +135,12 @@ const SalaryTab = ({ data }) => {
             </span>
           </h3>
           <div className="relative space-y-3">
-            {(data?.hra != null || data?.medical_allowance != null)
-              ? allowanceItems.map(({ key, label }) => (
-                  <div key={key} className="flex justify-between items-center p-3 rounded-xl bg-slate-50/80 dark:bg-white/5 hover:bg-emerald-50/30 dark:hover:bg-emerald-500/5 transition-all">
-                    <span className="text-sm font-medium text-slate-700 dark:text-white/90">{label}</span>
-                    <span className="font-semibold text-slate-900 dark:text-white">{formatAmount(parseFloat(data?.[key]) || 0)}</span>
-                  </div>
-                ))
-              : (
-                  <div className="flex justify-between items-center p-3 rounded-xl bg-slate-50/80 dark:bg-white/5">
-                    <span className="text-sm font-medium text-slate-700 dark:text-white/90">{t("employees:allowances")}</span>
-                    <span className="font-semibold text-slate-900 dark:text-white">{formatAmount(data?.allowances ?? 0)}</span>
-                  </div>
-                )}
+            {allowanceItems.map(({ key, label }) => (
+              <div key={key} className="flex justify-between items-center p-3 rounded-xl bg-slate-50/80 dark:bg-white/5 hover:bg-emerald-50/30 dark:hover:bg-emerald-500/5 transition-all">
+                <span className="text-sm font-medium text-slate-700 dark:text-white/90">{label}</span>
+                <span className="font-semibold text-slate-900 dark:text-white">{formatAmount(salary.allowances?.[key])}</span>
+              </div>
+            ))}
           </div>
         </CardWrapper>
 
@@ -138,19 +160,12 @@ const SalaryTab = ({ data }) => {
             </span>
           </h3>
           <div className="relative space-y-3">
-            {data?.tax != null || data?.provident_fund != null ? (
-              deductionItems.map(({ key, label }) => (
-                <div key={key} className="flex justify-between items-center p-3 rounded-xl bg-slate-50/80 dark:bg-white/5 hover:bg-rose-50/30 dark:hover:bg-rose-500/5 transition-all">
-                  <span className="text-sm font-medium text-slate-700 dark:text-white/90">{label}</span>
-                  <span className="font-semibold text-slate-900 dark:text-white">{formatAmount(parseFloat(data?.[key]) || 0)}</span>
-                </div>
-              ))
-            ) : (
-              <div className="flex justify-between items-center p-3 rounded-xl bg-slate-50/80 dark:bg-white/5">
-                <span className="text-sm font-medium text-slate-700 dark:text-white/90">{t("employees:deductions")}</span>
-                <span className="font-semibold text-slate-900 dark:text-white">{formatAmount(data?.deductions ?? 0)}</span>
+            {deductionItems.map(({ key, label }) => (
+              <div key={key} className="flex justify-between items-center p-3 rounded-xl bg-slate-50/80 dark:bg-white/5 hover:bg-rose-50/30 dark:hover:bg-rose-500/5 transition-all">
+                <span className="text-sm font-medium text-slate-700 dark:text-white/90">{label}</span>
+                <span className="font-semibold text-slate-900 dark:text-white">{formatAmount(salary.deductions?.[key])}</span>
               </div>
-            )}
+            ))}
           </div>
         </CardWrapper>
       </div>
@@ -167,26 +182,26 @@ const SalaryTab = ({ data }) => {
         </h3>
         <div className="relative grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {[
-            { icon: FiCreditCard, label: t("employees:bank_name"), value: data?.bank_name },
-            { label: t("employees:account_no"), value: data?.account_no },
-            { label: t("employees:ifsc"), value: data?.ifsc },
-            { label: t("employees:pf_number"), value: data?.pf_number },
-            { icon: FiCalendar, label: t("employees:payment_status"), value: data?.payment_status },
-            { icon: FiCalendar, label: t("employees:payment_date"), value: data?.payment_date },
-            { label: t("employees:salary_effective_from"), value: data?.salary_effective_from },
-            { label: t("employees:salary_effective_to"), value: data?.salary_effective_to },
+            { icon: FiCreditCard, label: t("employees:bank_name"), value: salary.bank_name },
+            { label: t("employees:account_no"), value: salary.account_no },
+            { label: t("employees:ifsc"), value: salary.ifsc },
+            { label: t("employees:pf_number"), value: salary.pf_number },
+            { icon: FiCalendar, label: t("employees:payment_status"), value: salary.payment_status },
+            { icon: FiCalendar, label: t("employees:payment_date"), value: fmtDate(salary.payment_date) },
+            { label: t("employees:salary_effective_from"), value: fmtDate(salary.effective_from) },
+            { label: t("employees:salary_effective_to"), value: fmtDate(salary.effective_to) },
           ].map(({ icon: Icon, label, value }) => (
             <div key={label} className="p-3 rounded-xl bg-slate-50/80 dark:bg-white/5 border border-transparent hover:border-teal-500/20 transition-all">
               {Icon && <Icon className="h-4 w-4 text-teal-600 dark:text-teal-400 mb-1" />}
               <p className="text-xs font-medium text-slate-500 dark:text-white/60">{label}</p>
-              <p className="font-medium text-slate-900 dark:text-white mt-0.5">{value || "-"}</p>
+              <p className="font-medium text-slate-900 dark:text-white mt-0.5 capitalize">{value || "-"}</p>
             </div>
           ))}
         </div>
-        {data?.salary_notes && (
+        {salary.salary_notes && (
           <div className="relative mt-4 p-3 rounded-xl bg-slate-50/80 dark:bg-white/5">
             <p className="text-xs font-medium text-slate-500 dark:text-white/60">{t("employees:notes")}</p>
-            <p className="font-medium text-slate-900 dark:text-white mt-1">{data.salary_notes}</p>
+            <p className="font-medium text-slate-900 dark:text-white mt-1">{salary.salary_notes}</p>
           </div>
         )}
       </CardWrapper>

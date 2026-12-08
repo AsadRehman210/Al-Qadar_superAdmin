@@ -177,17 +177,17 @@ const AssetsTable = ({ data, page = 1, setPage, onDataChanged }) => {
                   <td className="px-4 py-4 align-middle text-slate-700 dark:text-white/90 font-semibold whitespace-nowrap">
                     {row.assetTag}
                   </td>
-                  <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/90 max-w-[180px] truncate">
+                  <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/90 max-w-[180px]">
                     {row.name}
                   </td>
                   <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/90 whitespace-nowrap">
                     {categoryNameById(row.categoryId)}
                   </td>
                   <td className="px-4 py-4 align-middle text-slate-500 dark:text-white/70 text-xs font-mono">
-                    {row.serialNumber || "—"}
+                    {row.serialNumber || "ï¿½"}
                   </td>
-                  <td className="px-4 py-4 align-middle text-slate-500 dark:text-white/70 text-xs max-w-[200px] truncate">
-                    {row.location || "—"}
+                  <td className="px-4 py-4 align-middle text-slate-500 dark:text-white/70 text-xs max-w-[200px]">
+                    {row.location || "ï¿½"}
                   </td>
                   <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/90 tabular-nums whitespace-nowrap">
                     {fmtMoney(row.currentValue, row.currency)}

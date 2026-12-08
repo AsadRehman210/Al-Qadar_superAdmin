@@ -45,9 +45,9 @@ const statusColor = (s) => {
 };
 
 const InfoRow = ({ label, value }) => (
-  <div className="flex flex-col sm:flex-row sm:items-center gap-1 py-3 border-b border-slate-100 dark:border-white/10 last:border-0">
+  <div className="flex flex-col sm:flex-row sm:items-start gap-1 py-3 border-b border-slate-100 dark:border-white/10 last:border-0 min-w-0">
     <span className="text-sm text-slate-500 dark:text-white/50 sm:w-44 shrink-0">{label}</span>
-    <span className="text-sm font-medium text-slate-900 dark:text-white">{value || "—"}</span>
+    <span className="text-sm font-medium text-slate-900 dark:text-white min-w-0 flex-1 break-all">{value || "—"}</span>
   </div>
 );
 

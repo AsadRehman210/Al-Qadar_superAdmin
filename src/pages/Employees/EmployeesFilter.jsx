@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import SelectDropdown from "components/SelectDropdown";
 import SearchInput from "components/SearchInput";
 import { setSearch, showFilterStatus, setFilterStatus, showSearch } from "store/slices/employeeSlice";
-import { EMPLOYEE_STATUS_OPTIONS } from "./employeesFakeData";
+import { employeeStatusOptions } from "global/constant";
 
 const EmployeesFilter = ({ setPage }) => {
   const { t } = useTranslation();
@@ -13,7 +13,7 @@ const EmployeesFilter = ({ setPage }) => {
 
   const statusTypes = [
     { title: "All Status", id: "all" },
-    ...EMPLOYEE_STATUS_OPTIONS,
+    ...employeeStatusOptions,
   ];
 
   const selectedStatus =

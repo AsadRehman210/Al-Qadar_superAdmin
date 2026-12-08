@@ -15,7 +15,7 @@ import {
 } from "../variantFakeData";
 
 const formatTs = (iso) => {
-  if (!iso) return "—";
+  if (!iso) return "ï¿½";
   try {
     return new Date(iso).toLocaleString();
   } catch {
@@ -24,7 +24,7 @@ const formatTs = (iso) => {
 };
 
 const formatAmount = (val) =>
-  val === "" || val == null ? "—" : (parseFloat(val) || 0).toLocaleString();
+  val === "" || val == null ? "ï¿½" : (parseFloat(val) || 0).toLocaleString();
 
 const VariantsTable = ({ data, page = 1, setPage }) => {
   const { t } = useTranslation();
@@ -87,13 +87,13 @@ const VariantsTable = ({ data, page = 1, setPage }) => {
                   <td className="px-4 py-4 align-middle text-slate-700 dark:text-white/90 pl-6 font-semibold whitespace-nowrap">
                     {row.sku}
                   </td>
-                  <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/90 max-w-[160px] truncate">
-                    {row.variantName || "—"}
+                  <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/90 max-w-[160px]">
+                    {row.variantName || "ï¿½"}
                   </td>
                   <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/90">
                     {productNameById(row.productId)}
                   </td>
-                  <td className="px-4 py-4 align-middle text-slate-500 dark:text-white/70 text-xs max-w-[220px] truncate font-mono">
+                  <td className="px-4 py-4 align-middle text-slate-500 dark:text-white/70 text-xs max-w-[220px] font-mono">
                     {formatAttributes(row.attributes)}
                   </td>
                   <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/90 whitespace-nowrap">
@@ -103,7 +103,7 @@ const VariantsTable = ({ data, page = 1, setPage }) => {
                     {formatAmount(row.salePrice)}
                   </td>
                   <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/90">
-                    {row.stockQuantity ?? "—"}
+                    {row.stockQuantity ?? "ï¿½"}
                   </td>
                   <td className="px-4 py-4 align-middle text-slate-500 dark:text-white/70 text-xs whitespace-nowrap">
                     {formatTs(row.updatedAt)}

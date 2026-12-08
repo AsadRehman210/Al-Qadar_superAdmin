@@ -1,4 +1,4 @@
-﻿import { useMemo, useState } from "react";
+﻿import { useEffect, useMemo, useState } from "react";
 import Button from "components/Button";
 import { IoAdd } from "react-icons/io5";
 import EmployeesCard from "./EmployeesCard";
@@ -7,17 +7,19 @@ import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { useDispatch, useSelector } from "react-redux";
 import EmployeesFilter from "./EmployeesFilter";
-import AdminMerchantFilter from "components/AdminMerchantFilter";
-import { matchesScope } from "global/scopeFilter";
+import LiveAdminMerchantFilter from "components/LiveAdminMerchantFilter";
 import { checkRoleAuth } from "global/helper";
+import { tableRows } from "global/constant";
 import {
+  fetchEmployees,
   setCurrentPage,
   showCurrentPage,
   showSearch,
   showFilterStatus,
+  showEmployees,
+  showEmployeesTotal,
+  showEmployeesLoading,
 } from "store/slices/employeeSlice";
-import { FAKE_EMPLOYEES } from "./employeesFakeData";
-
 
 const Employees = () => {
   const { t } = useTranslation();
@@ -26,29 +28,44 @@ const Employees = () => {
   const currentPage = useSelector(showCurrentPage);
   const search = useSelector(showSearch);
   const filterStatus = useSelector(showFilterStatus);
+  const employees = useSelector(showEmployees);
+  const totalRecords = useSelector(showEmployeesTotal);
+  const loading = useSelector(showEmployeesLoading);
+  const [selRows, setSelRows] = useState(tableRows[0]);
   const [scope, setScope] = useState({ adminId: null, merchantId: null });
 
   const handlePageChange = (newPage) => {
     dispatch(setCurrentPage(newPage));
   };
 
-  const filteredEmployees = useMemo(() => {
-    const q = search?.trim().toLowerCase();
-    return FAKE_EMPLOYEES.filter((e) => {
-      const matchQ =
-        !q ||
-        e.name?.toLowerCase().includes(q) ||
-        e.employee_id?.toLowerCase().includes(q) ||
-        e.email?.toLowerCase().includes(q);
-      const matchStatus = !filterStatus || e.status === filterStatus;
-      return matchQ && matchStatus && matchesScope(e, scope);
-    });
-  }, [search, filterStatus, scope]);
+  const refreshList = () =>
+    dispatch(
+      fetchEmployees({
+        page: currentPage,
+        limit: selRows.id,
+        search: search?.trim() || undefined,
+        status: filterStatus || undefined,
+        adminId: scope.adminId || undefined,
+        merchantId: scope.merchantId || undefined,
+      }),
+    );
 
+  useEffect(() => {
+    refreshList();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dispatch, currentPage, selRows, search, filterStatus, scope]);
+
+  const totalPages = useMemo(
+    () => Math.ceil((totalRecords || 0) / selRows.id) || 1,
+    [totalRecords, selRows],
+  );
+
+  // Stat cards: the total comes from the server; "active" and "departments"
+  // describe the rows currently loaded (server-side pagination).
   const cardData = {
-    total: filteredEmployees.length,
-    active: filteredEmployees.filter((e) => e.status === "active").length,
-    departments: [...new Set(filteredEmployees.map((e) => e.department))].length,
+    total: totalRecords,
+    active: employees.filter((e) => e.status === "active").length,
+    departments: new Set(employees.map((e) => e.departmentId).filter(Boolean)).size,
   };
 
   return (
@@ -87,7 +104,7 @@ const Employees = () => {
           {checkRoleAuth() && (
             <div className="mb-6 space-y-4">
               <EmployeesFilter setPage={handlePageChange} />
-              <AdminMerchantFilter
+              <LiveAdminMerchantFilter
                 onChange={(next) => {
                   setScope(next);
                   handlePageChange(1);
@@ -97,9 +114,17 @@ const Employees = () => {
           )}
           {checkRoleAuth() && (
             <EmployeesTable
-              data={filteredEmployees}
+              data={employees}
+              loading={loading}
               page={currentPage}
               setPage={handlePageChange}
+              selRows={selRows}
+              setSelRows={(v) => {
+                setSelRows(v);
+                handlePageChange(1);
+              }}
+              totalPages={totalPages}
+              onDeleted={refreshList}
             />
           )}
         </div>

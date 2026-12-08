@@ -1,31 +1,56 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
 import Button from "components/Button";
 import SearchInput from "components/SearchInput";
-import AdminMerchantFilter from "components/AdminMerchantFilter";
+import SelectDropdown from "components/SelectDropdown";
+import LiveAdminMerchantFilter from "components/LiveAdminMerchantFilter";
 import { IoAdd } from "react-icons/io5";
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
-import { matchesScope } from "global/scopeFilter";
+import { tableRows, statusFilterOptions } from "global/constant";
+import {
+  fetchDepartments,
+  showDepartments,
+  showDepartmentsTotal,
+  showDepartmentsLoading,
+} from "store/slices/departmentSlice";
 import DepartmentsTable from "./DepartmentsTable";
-import { FAKE_DEPARTMENTS } from "./departmentFakeData";
 
 const Departments = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const dispatch = useDispatch();
   const [page, setPage] = useState(1);
+  const [selRows, setSelRows] = useState(tableRows[0]);
   const [search, setSearch] = useState("");
+  const [selStatus, setSelStatus] = useState(statusFilterOptions[0]);
   const [scope, setScope] = useState({ adminId: null, merchantId: null });
-  const [, forceRefresh] = useState(0);
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return FAKE_DEPARTMENTS.filter(
-      (d) =>
-        (!q || d.name.toLowerCase().includes(q) || d.departmentCode.toLowerCase().includes(q)) &&
-        matchesScope(d, scope),
+  const departments = useSelector(showDepartments);
+  const totalRecords = useSelector(showDepartmentsTotal);
+  const loading = useSelector(showDepartmentsLoading);
+
+  const refreshList = () =>
+    dispatch(
+      fetchDepartments({
+        page,
+        limit: selRows.id,
+        search: search || undefined,
+        status: selStatus?.id || undefined,
+        adminId: scope.adminId || undefined,
+        merchantId: scope.merchantId || undefined,
+      }),
     );
+
+  useEffect(() => {
+    refreshList();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search, scope, FAKE_DEPARTMENTS.length]);
+  }, [dispatch, page, selRows, search, selStatus, scope]);
+
+  const totalPages = useMemo(
+    () => Math.ceil((totalRecords || 0) / selRows.id) || 1,
+    [totalRecords, selRows],
+  );
 
   return (
     <div className="relative min-h-[60vh] overflow-hidden">
@@ -55,15 +80,46 @@ const Departments = () => {
         <div className="mt-6 bg-white dark:bg-white/10 dark:backdrop-blur-xl border border-slate-200 dark:border-white/20 rounded-3xl p-7 animate-[partners-cardIn_0.5s_ease-out_0.1s_both]">
           <div className="mb-5 flex flex-wrap gap-3 items-center">
             <div className="flex-1 min-w-[200px] max-w-xs">
-              <SearchInput placeholder={t("department:search_placeholder")} onSearch={setSearch} initialValue={search} />
+              <SearchInput
+                placeholder={t("department:search_placeholder")}
+                onSearch={(v) => {
+                  setSearch(v);
+                  setPage(1);
+                }}
+                initialValue={search}
+              />
             </div>
-            <AdminMerchantFilter onChange={setScope} />
+            <div className="w-full sm:w-48">
+              <SelectDropdown
+                data={statusFilterOptions}
+                selected={selStatus}
+                setSelected={(v) => {
+                  setSelStatus(v?.id !== undefined ? v : statusFilterOptions[0]);
+                  setPage(1);
+                }}
+                hideClear
+                classes="!h-10 !rounded-lg"
+              />
+            </div>
+            <LiveAdminMerchantFilter
+              onChange={(next) => {
+                setScope(next);
+                setPage(1);
+              }}
+            />
           </div>
           <DepartmentsTable
-            data={filtered}
+            data={departments}
+            loading={loading}
             page={page}
             setPage={setPage}
-            onChange={() => forceRefresh((n) => n + 1)}
+            selRows={selRows}
+            setSelRows={(v) => {
+              setSelRows(v);
+              setPage(1);
+            }}
+            totalPages={totalPages}
+            onDeleted={refreshList}
           />
         </div>
       </div>

@@ -22,5 +22,10 @@
   "detail_title": "تفاصيل القسم",
   "search_placeholder": "ابحث بالاسم أو الرمز...",
   "save_success": "تم إنشاء القسم بنجاح",
-  "update_success": "تم تحديث القسم بنجاح"
+  "update_success": "تم تحديث القسم بنجاح",
+  "save_failed": "فشل حفظ القسم",
+  "select_hod": "اختر موظفًا نشطًا",
+  "no_active_employees": "لا يوجد موظفون نشطون متاحون",
+  "delete_success": "تم حذف القسم بنجاح",
+  "delete_failed": "فشل حذف القسم"
 }

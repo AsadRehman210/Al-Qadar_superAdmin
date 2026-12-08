@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import { useParams, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { FiArrowLeft, FiArrowRight, FiPrinter, FiFile, FiDownload, FiImage } from "react-icons/fi";
@@ -405,7 +405,7 @@ const ProductDetail = () => {
                       <FiFile className="h-4 w-4" />
                     </span>
                     <div className="min-w-0">
-                      <p className="text-sm font-medium text-slate-800 dark:text-white/90 truncate">{d.name}</p>
+                      <p className="text-sm font-medium text-slate-800 dark:text-white/90">{d.name}</p>
                       <p className="text-xs text-slate-400 dark:text-white/40">{d.docType}</p>
                     </div>
                   </div>

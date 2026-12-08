@@ -1,39 +1,54 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import Button from "components/Button";
 import SearchInput from "components/SearchInput";
 import SelectDropdown from "components/SelectDropdown";
-import AdminMerchantFilter from "components/AdminMerchantFilter";
+import LiveAdminMerchantFilter from "components/LiveAdminMerchantFilter";
 import { IoAdd } from "react-icons/io5";
-import { matchesScope } from "global/scopeFilter";
-import { FAKE_DESIGNATIONS, DESIGNATION_LEVELS } from "./designationFakeData";
+import { tableRows, statusFilterOptions, designationLevelFilterOptions } from "global/constant";
+import {
+  fetchDesignations,
+  showDesignations,
+  showDesignationsTotal,
+  showDesignationsLoading,
+} from "store/slices/designationSlice";
 import DesignationsTable from "./DesignationsTable";
 
 const Designations = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const dispatch = useDispatch();
+  const [page, setPage] = useState(1);
+  const [selRows, setSelRows] = useState(tableRows[0]);
   const [search, setSearch] = useState("");
-  const [filterLevel, setFilterLevel] = useState(null);
-  const [filterStatus, setFilterStatus] = useState(null);
+  const [filterLevel, setFilterLevel] = useState(designationLevelFilterOptions[0]);
+  const [filterStatus, setFilterStatus] = useState(statusFilterOptions[0]);
   const [scope, setScope] = useState({ adminId: null, merchantId: null });
 
-  const levelOpts = [{ id: "", title: "All Levels" }, ...DESIGNATION_LEVELS];
-  const statusOpts = [
-    { id: "", title: "All Statuses" },
-    { id: "Active", title: "Active" },
-    { id: "Inactive", title: "Inactive" },
-  ];
+  const designations = useSelector(showDesignations);
+  const totalRecords = useSelector(showDesignationsTotal);
+  const loading = useSelector(showDesignationsLoading);
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return FAKE_DESIGNATIONS.filter((d) => {
-      const matchQ = !q || d.title.toLowerCase().includes(q) || d.code.toLowerCase().includes(q) || d.department.toLowerCase().includes(q);
-      const matchLevel = !filterLevel?.id || d.level === filterLevel.id;
-      const matchStatus = !filterStatus?.id || d.status === filterStatus.id;
-      return matchQ && matchLevel && matchStatus && matchesScope(d, scope);
-    });
-  }, [search, filterLevel, filterStatus, scope]);
+  useEffect(() => {
+    dispatch(
+      fetchDesignations({
+        page,
+        limit: selRows.id,
+        search: search || undefined,
+        level: filterLevel?.id || undefined,
+        status: filterStatus?.id || undefined,
+        adminId: scope.adminId || undefined,
+        merchantId: scope.merchantId || undefined,
+      }),
+    );
+  }, [dispatch, page, selRows, search, filterLevel, filterStatus, scope]);
+
+  const totalPages = useMemo(
+    () => Math.ceil((totalRecords || 0) / selRows.id) || 1,
+    [totalRecords, selRows],
+  );
 
   return (
     <div className="relative min-h-[60vh] overflow-hidden">
@@ -62,35 +77,62 @@ const Designations = () => {
             <div className="flex-1 min-w-[200px] max-w-xs">
               <SearchInput
                 placeholder={t("designation:search_placeholder")}
-                onSearch={setSearch}
+                onSearch={(v) => {
+                  setSearch(v);
+                  setPage(1);
+                }}
                 initialValue={search}
               />
             </div>
             <div className="min-w-[160px]">
               <SelectDropdown
-                data={levelOpts}
-                selected={filterLevel || levelOpts[0]}
-                setSelected={setFilterLevel}
+                data={designationLevelFilterOptions}
+                selected={filterLevel}
+                setSelected={(v) => {
+                  setFilterLevel(v?.id !== undefined ? v : designationLevelFilterOptions[0]);
+                  setPage(1);
+                }}
+                hideClear
                 classes="!h-[40px] !rounded-lg"
               />
             </div>
             <div className="min-w-[160px]">
               <SelectDropdown
-                data={statusOpts}
-                selected={filterStatus || statusOpts[0]}
-                setSelected={setFilterStatus}
+                data={statusFilterOptions}
+                selected={filterStatus}
+                setSelected={(v) => {
+                  setFilterStatus(v?.id !== undefined ? v : statusFilterOptions[0]);
+                  setPage(1);
+                }}
+                hideClear
                 classes="!h-[40px] !rounded-lg"
               />
             </div>
-            <AdminMerchantFilter onChange={setScope} />
+            <LiveAdminMerchantFilter
+              onChange={(next) => {
+                setScope(next);
+                setPage(1);
+              }}
+            />
           </div>
 
           <div className="rounded-2xl border border-slate-200 dark:border-white/10 overflow-hidden">
-            <DesignationsTable data={filtered} />
+            <DesignationsTable
+              data={designations}
+              loading={loading}
+              page={page}
+              setPage={setPage}
+              selRows={selRows}
+              setSelRows={(v) => {
+                setSelRows(v);
+                setPage(1);
+              }}
+              totalPages={totalPages}
+            />
           </div>
 
           <p className="text-xs text-slate-400 mt-3">
-            {t("designation:showing")} {filtered.length} {t("designation:of")} {FAKE_DESIGNATIONS.length}
+            {t("designation:showing")} {designations.length} {t("designation:of")} {totalRecords}
           </p>
         </div>
       </div>

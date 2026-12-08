@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import { useFormContext } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
@@ -10,50 +10,42 @@ import Datepicker from "components/Datepicker";
 import UploadSingleFile from "components/UploadSingleFile";
 import Button from "components/Button";
 import Calender from "images/icons/calender.png";
-import { FAKE_EMPLOYEE_DETAIL } from "../employeesFakeData";
+import {
+  nationalityOptions,
+  genderOptions,
+  bloodGroupOptions,
+  maritalStatusOptions,
+} from "global/constant";
 
-const NATIONALITY_TYPES = [
-  { title: "Saudi", id: "Saudi" },
-  { title: "Expatriate", id: "Expatriate" },
-];
-
-const GENDER_OPTIONS = [
-  { title: "Male", id: "male" },
-  { title: "Female", id: "female" },
-];
-const BLOOD_GROUPS = [
-  { title: "A+", id: "A+" },
-  { title: "A−", id: "A-" },
-  { title: "B+", id: "B+" },
-  { title: "B−", id: "B-" },
-  { title: "AB+", id: "AB+" },
-  { title: "AB−", id: "AB-" },
-  { title: "O+", id: "O+" },
-  { title: "O−", id: "O-" },
-];
-const MARITAL_OPTIONS = [
-  { title: "Single", id: "single" },
-  { title: "Married", id: "married" },
-];
-
-const PersonalDetails = ({ setSelectedIndex, setValidValues }) => {
+const PersonalDetails = ({ setSelectedIndex, setValidValues, existing }) => {
   const { t } = useTranslation();
-  const [selGender, setSelGender] = useState(GENDER_OPTIONS[0]);
-  const [selBlood, setSelBlood] = useState(
-    () =>
-      BLOOD_GROUPS.find((b) => b.id === FAKE_EMPLOYEE_DETAIL.blood_group) ??
-      BLOOD_GROUPS[0],
+  const [selGender, setSelGender] = useState(
+    () => genderOptions.find((g) => g.id === existing?.gender) ?? null,
   );
-  const [selMarital, setSelMarital] = useState(MARITAL_OPTIONS[1]);
-  const [selDob, setSelDob] = useState("");
-  const [selNationalityType, setSelNationalityType] = useState(NATIONALITY_TYPES[0]);
-  const [selNationalIdExpiry, setSelNationalIdExpiry] = useState("");
-  const [selWorkPermitExpiry, setSelWorkPermitExpiry] = useState("");
+  const [selBlood, setSelBlood] = useState(
+    () => bloodGroupOptions.find((b) => b.id === existing?.blood_group) ?? null,
+  );
+  const [selMarital, setSelMarital] = useState(
+    () => maritalStatusOptions.find((m) => m.id === existing?.marital_status) ?? null,
+  );
+  const [selDob, setSelDob] = useState(() =>
+    existing?.dob ? moment(existing.dob).format("DD-MM-YYYY") : "",
+  );
+  const [selNationalityType, setSelNationalityType] = useState(
+    () => nationalityOptions.find((n) => n.id === existing?.nationality_type) || nationalityOptions[0],
+  );
+  const [selNationalIdExpiry, setSelNationalIdExpiry] = useState(() =>
+    existing?.national_id_expiry ? moment(existing.national_id_expiry).format("DD-MM-YYYY") : "",
+  );
+  const [selWorkPermitExpiry, setSelWorkPermitExpiry] = useState(() =>
+    existing?.work_permit_expiry ? moment(existing.work_permit_expiry).format("DD-MM-YYYY") : "",
+  );
   const {
     register,
     formState: { errors },
     setValue,
     trigger,
+    getFieldState,
     watch,
     getValues,
   } = useFormContext();
@@ -76,6 +68,19 @@ const PersonalDetails = ({ setSelectedIndex, setValidValues }) => {
     "national_id",
   ];
 
+  const FIELD_LABELS = {
+    first_name: t("employees:first_name"),
+    last_name: t("employees:last_name"),
+    gender: t("employees:gender"),
+    dob: t("employees:dob"),
+    email: t("email"),
+    phone: t("employees:phone"),
+    address: t("address"),
+    emergency_contact: t("employees:emergency_contact"),
+    nationality: t("employees:nationality"),
+    national_id: t("employees:national_id"),
+  };
+
   const onNext = async (e) => {
     e.preventDefault();
     const valid = await trigger(STEP_FIELDS);
@@ -92,6 +97,16 @@ const PersonalDetails = ({ setSelectedIndex, setValidValues }) => {
     if (valid) {
       setValidValues(1);
       setSelectedIndex(1);
+    } else {
+      // getFieldState (not the destructured `errors`, which is a snapshot
+      // from render time) reflects the state trigger() just computed, so the
+      // toast can name exactly which fields are still invalid.
+      const invalidFields = STEP_FIELDS.filter((f) => getFieldState(f).invalid);
+      toast.error(
+        invalidFields.length
+          ? `${t("employees:fill_required_fields")} ${invalidFields.map((f) => FIELD_LABELS[f] || f).join(", ")}`
+          : t("employees:fill_required_fields"),
+      );
     }
   };
 
@@ -102,6 +117,8 @@ const PersonalDetails = ({ setSelectedIndex, setValidValues }) => {
           <UploadSingleFile
             name="image"
             register={register}
+            setValue={setValue}
+            trigger={trigger}
             defaultValue={null}
           />
         </div>
@@ -110,23 +127,28 @@ const PersonalDetails = ({ setSelectedIndex, setValidValues }) => {
           name="first_name"
           register={register}
           errors={errors}
-          defaultValue="Ahmed"
           required
+          pattern={/[a-zA-Z\s.'-]/}
+          minLength={2}
+          maxLength={100}
         />
         <FormInput
           label={t("employees:last_name")}
           name="last_name"
           register={register}
           errors={errors}
-          defaultValue="Hassan"
           required
+          pattern={/[a-zA-Z\s.'-]/}
+          minLength={2}
+          maxLength={100}
         />
         <SelectDropdown
           label={t("employees:gender")}
-          data={GENDER_OPTIONS}
+          data={genderOptions}
           selected={selGender}
           setSelected={setSelGender}
           name="gender"
+          valueKey="id"
           register={register}
           setValue={setValue}
           trigger={trigger}
@@ -156,7 +178,6 @@ const PersonalDetails = ({ setSelectedIndex, setValidValues }) => {
           name="email"
           register={register}
           errors={errors}
-          defaultValue="ahmed.hassan@company.com"
         />
         <PhoneNumberInput
           label={t("employees:phone")}
@@ -164,7 +185,7 @@ const PersonalDetails = ({ setSelectedIndex, setValidValues }) => {
           register={register}
           setValue={setValue}
           trigger={trigger}
-          defPhone="+966501234567"
+          defPhone={existing?.phone}
           required
         />
         <FormInput
@@ -172,37 +193,39 @@ const PersonalDetails = ({ setSelectedIndex, setValidValues }) => {
           name="address"
           register={register}
           errors={errors}
-          defaultValue="123 King Fahd Road, Riyadh"
           className="col-span-full"
           required
           pattern={/[a-zA-Z0-9\s.'-]/}
           minLength={5}
           maxLength={255}
         />
-        <FormInput
+        <PhoneNumberInput
           label={t("employees:emergency_contact")}
           name="emergency_contact"
           register={register}
-          errors={errors}
-          defaultValue="+966509876543"
+          setValue={setValue}
+          trigger={trigger}
+          defPhone={existing?.emergency_contact}
           required
         />
         <SelectDropdown
           label={t("employees:blood_group")}
-          data={BLOOD_GROUPS}
+          data={bloodGroupOptions}
           selected={selBlood}
           setSelected={setSelBlood}
           name="blood_group"
+          valueKey="id"
           register={register}
           setValue={setValue}
           trigger={trigger}
         />
         <SelectDropdown
           label={t("employees:marital_status")}
-          data={MARITAL_OPTIONS}
+          data={maritalStatusOptions}
           selected={selMarital}
           setSelected={setSelMarital}
           name="marital_status"
+          valueKey="id"
           register={register}
           setValue={setValue}
           trigger={trigger}
@@ -212,18 +235,22 @@ const PersonalDetails = ({ setSelectedIndex, setValidValues }) => {
           name="nationality"
           register={register}
           errors={errors}
-          defaultValue="Saudi"
           required
+          pattern={/[a-zA-Z\s.'-]/}
+          minLength={2}
+          maxLength={100}
         />
         <FormInput
           label={t("employees:national_id")}
           name="national_id"
           register={register}
           errors={errors}
-          defaultValue="1234567890"
           required
+          pattern={/[0-9]/}
+          minLength={10}
+          maxLength={10}
         />
-        {/* ── Identity Expiry & Work Permit section ── */}
+        {/* -- Identity Expiry & Work Permit section -- */}
         <div className="relative">
           <Datepicker
             label={t("employees:national_id_expiry")}
@@ -243,7 +270,7 @@ const PersonalDetails = ({ setSelectedIndex, setValidValues }) => {
         </div>
         <SelectDropdown
           label={t("employees:nationality_type")}
-          data={NATIONALITY_TYPES}
+          data={nationalityOptions}
           selected={selNationalityType}
           setSelected={setSelNationalityType}
           name="nationality_type"
@@ -261,6 +288,9 @@ const PersonalDetails = ({ setSelectedIndex, setValidValues }) => {
               errors={errors}
               defaultValue=""
               placeholder="Iqama / Visa number"
+              pattern={/[A-Za-z0-9\-_]/}
+              minLength={2}
+              maxLength={100}
             />
             <div className="relative">
               <Datepicker
@@ -288,7 +318,7 @@ const PersonalDetails = ({ setSelectedIndex, setValidValues }) => {
           type="submit"
           title={t("next")}
           btn="primary"
-          // className="!rounded-md !bg-[var(--color-teal-500)] hover:!bg-[var(--color-teal-600)] !border-0"
+          className="!rounded-md !h-11 !bg-[var(--color-btnPrimary)] !border-0"
         />
       </div>
     </form>

@@ -1,26 +1,25 @@
-import { useState, useRef } from "react";
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { useDispatch } from "react-redux";
+import { toast } from "react-toastify";
 import { Link } from "react-router";
 import { AiOutlineEdit, AiOutlineDelete } from "react-icons/ai";
 import { FiEye } from "react-icons/fi";
 import ActionPopup from "components/ActionPopup";
 import Pagination from "components/Pagination";
+import TableState from "components/TableState";
 import { FaAngleLeft, FaAngleRight } from "react-icons/fa6";
 import SelectDropdown from "components/SelectDropdown";
-import { rows, activeInactiveBadgeClass } from "global/constant";
-import { FAKE_DEPARTMENTS, deleteDepartment } from "./departmentFakeData";
+import { tableRows, activeInactiveBadgeClass } from "global/constant";
+import { deleteDepartment } from "store/slices/departmentSlice";
 
-const DepartmentsTable = ({ data, page = 1, setPage, onChange }) => {
+const DepartmentsTable = ({ data, loading, page = 1, setPage, selRows, setSelRows, totalPages = 1, onDeleted }) => {
   const { t } = useTranslation();
-  const [selRows, setSelRows] = useState(rows[0]);
+  const dispatch = useDispatch();
   const popupRef = useRef();
   const pendingDelete = useRef(null);
 
-  const fullList = data || FAKE_DEPARTMENTS;
-
-  const totalPages = Math.ceil(fullList.length / selRows?.id) || 1;
-  const startIndex = (page - 1) * selRows?.id;
-  const paginatedList = fullList.slice(startIndex, startIndex + selRows?.id);
+  const paginatedList = data || [];
 
   const handlePageClick = (event) => setPage?.(event.selected + 1);
 
@@ -32,11 +31,17 @@ const DepartmentsTable = ({ data, page = 1, setPage, onChange }) => {
     pendingDelete.current = row.id;
     popupRef.current?.openModal?.(row);
   };
-  const onConfirmDelete = () => {
-    if (pendingDelete.current) {
-      deleteDepartment(pendingDelete.current);
-      pendingDelete.current = null;
-      onChange?.();
+  const onConfirmDelete = async () => {
+    const id = pendingDelete.current;
+    pendingDelete.current = null;
+    if (id) {
+      try {
+        await dispatch(deleteDepartment(id)).unwrap();
+        await onDeleted?.();
+        toast.success(t("department:delete_success"));
+      } catch (err) {
+        toast.error(err || t("department:delete_failed"));
+      }
     }
     popupRef.current?.closeModal?.();
   };
@@ -72,13 +77,8 @@ const DepartmentsTable = ({ data, page = 1, setPage, onChange }) => {
               </tr>
             </thead>
             <tbody>
-              {paginatedList.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="px-4 py-12 text-center text-slate-400">
-                    {t("no_record_found")}
-                  </td>
-                </tr>
-              ) : paginatedList.map((row) => (
+              <TableState loading={loading} data={paginatedList} colSpan={7}>
+              {paginatedList.map((row) => (
                 <tr
                   key={row.id}
                   className="transition-colors border-b border-slate-100 dark:border-white/5 hover:bg-teal-50 dark:hover:bg-teal-500/10 last:[&_td]:border-b-0"
@@ -90,10 +90,10 @@ const DepartmentsTable = ({ data, page = 1, setPage, onChange }) => {
                     {row.name}
                   </td>
                   <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/90">
-                    {row.hodName}
+                    {row.hodName || "â€”"}
                   </td>
-                  <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/90 max-w-[160px] truncate">
-                    {row.location || "—"}
+                  <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/90 max-w-[160px]">
+                    {row.location || "â€”"}
                   </td>
                   <td className="px-4 py-4 align-middle">
                     <span
@@ -105,7 +105,7 @@ const DepartmentsTable = ({ data, page = 1, setPage, onChange }) => {
                     </span>
                   </td>
                   <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/90">
-                    {row.employeeCount ?? "—"}
+                    {row.employeeCount ?? "â€”"}
                   </td>
                   <td className="px-4 py-4 align-middle pr-6">
                     <div className="flex items-center gap-2">
@@ -135,6 +135,7 @@ const DepartmentsTable = ({ data, page = 1, setPage, onChange }) => {
                   </td>
                 </tr>
               ))}
+              </TableState>
             </tbody>
           </table>
         </div>
@@ -143,12 +144,9 @@ const DepartmentsTable = ({ data, page = 1, setPage, onChange }) => {
       <div className="flex items-center flex-wrap gap-4 mt-6 pt-5 border-t border-slate-200 dark:border-white/20 [&_.pagination_li.selected_a]:!bg-gradient-to-br [&_.pagination_li.selected_a]:!from-teal-500 [&_.pagination_li.selected_a]:!to-teal-600 [&_.pagination_li.selected_a]:!border-transparent [&_.pagination_li.selected_a]:!text-white [&_.pagination_li_a:hover]:!text-teal-600 [&_.pagination_li_a:hover]:!bg-teal-50 dark:[&_.pagination_li_a:hover]:!border-teal-500 dark:[&_.pagination_li_a:hover]:!text-teal-300 dark:[&_.pagination_li_a:hover]:!bg-teal-500/20">
         <div className="flex items-center gap-4">
           <SelectDropdown
-            data={rows}
+            data={tableRows}
             selected={selRows}
-            setSelected={(newVal) => {
-              setSelRows(newVal);
-              setPage?.(1);
-            }}
+            setSelected={setSelRows}
             hideClear
             classes="!h-10 !rounded-lg"
           />

@@ -83,8 +83,8 @@ const CategoriesTable = ({ data, page = 1, setPage }) => {
                   <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/90">
                     {row.name}
                   </td>
-                  <td className="px-4 py-4 align-middle text-slate-500 dark:text-white/70 text-xs max-w-[280px] truncate">
-                    {row.description || "—"}
+                  <td className="px-4 py-4 align-middle text-slate-500 dark:text-white/70 text-xs max-w-[280px]">
+                    {row.description || "ï¿½"}
                   </td>
                   <td className="px-4 py-4 align-middle">
                     <span

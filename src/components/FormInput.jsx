@@ -1,7 +1,7 @@
-import Error from "images/icons/error.png";
 import EyeOf from "images/icons/eye-off.png";
 import { useState } from "react";
 import { IoEyeOutline } from "react-icons/io5";
+import { MdError } from "react-icons/md";
 import { useTranslation } from "react-i18next";
 import { formatCnic } from "global/helper";
 import DOMPurify from "dompurify";
@@ -440,8 +440,8 @@ export default function FormInput({
         )}
       </div>
       {!isErrorHide && getErrorMessage() && (
-        <p className="text-red text-xs flex items-center gap-2 mt-1 font-medium">
-          <img src={Error} className="" />
+        <p className="text-[#EF4444] text-xs flex items-center gap-2 mt-1 font-medium">
+          <MdError size={16} className="shrink-0 text-[#EF4444]" />
           {getErrorMessage()}
         </p>
       )}

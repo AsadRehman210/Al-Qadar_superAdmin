@@ -97,14 +97,14 @@ const ProductionTable = ({ data, page = 1, setPage }) => {
                     <td className="px-4 py-4 align-middle text-slate-700 dark:text-white/90 pl-6 font-semibold whitespace-nowrap">
                       {row.orderNumber}
                     </td>
-                    <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/90 max-w-[280px] truncate">
-                      {v ? variantOptionLabel(v) : "—"}
+                    <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/90 max-w-[280px]">
+                      {v ? variantOptionLabel(v) : "ï¿½"}
                     </td>
                     <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/90 tabular-nums">
-                      {row.outputQuantity ?? "—"}
+                      {row.outputQuantity ?? "ï¿½"}
                     </td>
                     <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/90 whitespace-nowrap">
-                      {row.scheduledDate || "—"}
+                      {row.scheduledDate || "ï¿½"}
                     </td>
                     <td className="px-4 py-4 align-middle">
                       <span

@@ -83,7 +83,7 @@ export default function Sidebar() {
           <span className="h-9 w-9 flex items-center justify-center rounded-xl bg-gradient-to-br from-teal-500 to-teal-600 text-white font-bold text-sm shrink-0">
             AQ
           </span>
-          <span className="text-base font-semibold font-inter text-[#020817] dark:text-white truncate">
+          <span className="text-base font-semibold font-inter text-[#020817] dark:text-white">
             Al-Qadar Super Admin
           </span>
         </Link>
@@ -125,7 +125,7 @@ export default function Sidebar() {
                       key={item.name}
                       to={item.href}
                       onClick={closeMobileSidebar}
-                      className={`block rounded-xl px-3 py-2 text-sm font-medium transition-all duration-150 truncate ${
+                      className={`block rounded-xl px-3 py-2 text-sm font-medium transition-all duration-150  ${
                         active
                           ? "bg-gradient-to-r from-teal-500 to-teal-600 text-white shadow-sm shadow-teal-500/25"
                           : "text-linkText dark:text-white/80 hover:bg-teal-500/10 dark:hover:bg-teal-500/15 hover:text-teal-700 dark:hover:text-teal-300"
@@ -151,10 +151,10 @@ export default function Sidebar() {
               AQ
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold font-inter text-[#020817] dark:text-white capitalize truncate leading-tight">
+              <p className="text-sm font-semibold font-inter text-[#020817] dark:text-white capitalize leading-tight">
                 {userData?.name || "Super Admin"}
               </p>
-              <p className="text-[11px] text-mutedForeground dark:text-gray-400 truncate">
+              <p className="text-[11px] text-mutedForeground dark:text-gray-400">
                 {userData?.email}
               </p>
             </div>

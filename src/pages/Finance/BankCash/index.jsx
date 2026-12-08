@@ -1,4 +1,4 @@
-﻿import { useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import Button from "components/Button";
@@ -78,7 +78,7 @@ const BankCash = () => {
                   </Link>
                 </td>
                 <td className="px-4 py-3">{row.bankName}</td>
-                <td className="px-4 py-3 font-mono text-xs max-w-[200px] truncate">
+                <td className="px-4 py-3 font-mono text-xs max-w-[200px]">
                   {row.iban}
                 </td>
                 <td className="px-4 py-3">{row.type}</td>

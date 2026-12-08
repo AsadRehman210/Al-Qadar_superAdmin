@@ -1,4 +1,4 @@
-﻿import { FiArrowLeft, FiArrowRight } from "react-icons/fi";
+import { FiArrowLeft, FiArrowRight } from "react-icons/fi";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { FaRegEdit } from "react-icons/fa";
 import Button from "components/Button";
@@ -11,14 +11,24 @@ import DocumentsTab from "./DocumentsTab";
 import SalaryTab from "./SalaryTab";
 import MonthWiseSalaryTab from "./MonthWiseSalaryTab";
 import AssetsTab from "./AssetsTab";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { setCurrentEmployee } from "store/slices/employeeSlice";
+import moment from "moment";
+import { FaSpinner } from "react-icons/fa";
 import {
-  FAKE_EMPLOYEES,
-  FAKE_EMPLOYEE_DETAIL,
-  getEmployeeDetailById,
-} from "../employeesFakeData";
+  fetchEmployeeById,
+  fetchEmployees,
+  showCurrentEmployee,
+  showEmployees,
+  clearCurrentEmployee,
+} from "store/slices/employeeSlice";
+import { fetchDepartments, showDepartments } from "store/slices/departmentSlice";
+import { fetchDesignations, showDesignations } from "store/slices/designationSlice";
+import {
+  fetchCurrentSalary,
+  showCurrentSalary,
+  clearCurrentSalary,
+} from "store/slices/salarySlice";
 
 const TAB_CLASS =
   "min-w-[120px] whitespace-nowrap cursor-pointer py-3 px-5 rounded-lg h-11 flex justify-center items-center font-medium text-[0.9375rem] text-slate-500 dark:text-white/70 transition-all outline-none data-[selected]:bg-[var(--color-btnPrimary)] data-[selected]:from-teal-500 data-[selected]:to-teal-600 data-[selected]:text-white data-[selected]:font-semibold hover:text-teal-700 hover:bg-teal-500/10 dark:hover:text-white dark:hover:bg-teal-500/20";
@@ -32,25 +42,64 @@ export default function EmployeeDetail() {
   const { id } = useParams();
   const isRTL = i18n.language === "ar";
 
-  const currentEmployee = useSelector((s) => s.employee.currentEmployee);
+  const currentEmployee = useSelector(showCurrentEmployee);
+  const departments = useSelector(showDepartments);
+  const designations = useSelector(showDesignations);
+  const employees = useSelector(showEmployees);
+  const salary = useSelector(showCurrentSalary);
 
   useEffect(() => {
     if (id) {
-      const detailRecord = getEmployeeDetailById(id);
-      const listRecord = FAKE_EMPLOYEES.find((e) => e._id === id);
-      const merged = detailRecord
-        ? { ...detailRecord, _id: id }
-        : { ...FAKE_EMPLOYEE_DETAIL, ...(listRecord || {}), _id: id };
-      dispatch(setCurrentEmployee(merged));
+      dispatch(fetchEmployeeById(id));
+      dispatch(fetchCurrentSalary(id));
     }
+    dispatch(fetchDepartments());
+    dispatch(fetchDesignations());
+    dispatch(fetchEmployees());
+    return () => {
+      dispatch(clearCurrentEmployee());
+      dispatch(clearCurrentSalary());
+    };
   }, [dispatch, id]);
 
-  const emp = currentEmployee ||
-    getEmployeeDetailById(id) || {
-      ...FAKE_EMPLOYEE_DETAIL,
-      ...FAKE_EMPLOYEES.find((e) => e._id === id),
-    };
+  // `_id`/`employee_id`/`name` aliases keep the legacy (still fake-data
+  // driven) Assets tab working against a real id. department/role/manager are
+  // resolved to their human-readable names for Official Details.
+  const fmtDate = (d) => (d ? moment(d).format("DD-MM-YYYY") : d);
 
+  const emp = useMemo(() => {
+    if (!currentEmployee || currentEmployee.id !== id) return null;
+    const manager = employees.find((e) => e.id === currentEmployee.managerEmployeeId);
+    return {
+      ...currentEmployee,
+      _id: currentEmployee.id,
+      employee_id: currentEmployee.employeeCode,
+      name: `${currentEmployee.first_name || ""} ${currentEmployee.last_name || ""}`.trim(),
+      department: departments.find((d) => d.id === currentEmployee.departmentId)?.name,
+      role: designations.find((d) => d.id === currentEmployee.designationId)?.title,
+      manager: manager ? `${manager.first_name || ""} ${manager.last_name || ""}`.trim() : null,
+      resume: currentEmployee.documents?.resume,
+      id_proof: currentEmployee.documents?.id_proof,
+      certificate_documents: currentEmployee.documents?.certificate_documents,
+      dob: fmtDate(currentEmployee.dob),
+      joining_date: fmtDate(currentEmployee.joining_date),
+      national_id_expiry: fmtDate(currentEmployee.national_id_expiry),
+      work_permit_expiry: fmtDate(currentEmployee.work_permit_expiry),
+      probation_end: fmtDate(currentEmployee.probation_end),
+      resignation_date: fmtDate(currentEmployee.resignation_date),
+      retirement_date: fmtDate(currentEmployee.retirement_date),
+      termination_date: fmtDate(currentEmployee.termination_date),
+      last_seen_date: fmtDate(currentEmployee.last_seen_date),
+    };
+  }, [currentEmployee, id, departments, designations, employees]);
+
+  if (!emp) {
+    return (
+      <div className="flex items-center justify-center min-h-[40vh]">
+        <FaSpinner className="animate-spin text-2xl text-slate-400" />
+      </div>
+    );
+  }
   return (
     <div className="relative min-h-[60vh] overflow-hidden">
       <div className="hidden dark:block absolute inset-0 bg-slate-900 z-0 overflow-hidden" />
@@ -132,12 +181,12 @@ export default function EmployeeDetail() {
               </TabPanel>
               <TabPanel>
                 <div className={panelClass}>
-                  <SalaryTab data={emp} />
+                  <SalaryTab salary={salary} />
                 </div>
               </TabPanel>
               <TabPanel>
                 <div className={panelClass}>
-                  <MonthWiseSalaryTab data={emp} />
+                  <MonthWiseSalaryTab employee={emp} />
                 </div>
               </TabPanel>
               <TabPanel>

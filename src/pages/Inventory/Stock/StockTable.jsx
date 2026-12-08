@@ -8,7 +8,7 @@ import SelectDropdown from "components/SelectDropdown";
 import { rows } from "global/constant";
 
 const formatTs = (iso) => {
-  if (!iso) return "—";
+  if (!iso) return "ï¿½";
   try {
     return new Date(iso).toLocaleString();
   } catch {
@@ -103,20 +103,20 @@ const StockTable = ({ data = [], page = 1, setPage }) => {
                     <td className="px-4 py-4 align-middle text-slate-700 dark:text-white/90 pl-6 font-semibold whitespace-nowrap">
                       {row.sku}
                     </td>
-                    <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/90 max-w-[180px] truncate">
+                    <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/90 max-w-[180px]">
                       {row.productName}
                     </td>
-                    <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/90 max-w-[160px] truncate">
+                    <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/90 max-w-[160px]">
                       {row.variantName}
                     </td>
                     <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/90 whitespace-nowrap">
                       {row.location}
                     </td>
                     <td className="px-4 py-4 align-middle text-slate-700 dark:text-white/90 tabular-nums font-medium">
-                      {row.quantity ?? "—"}
+                      {row.quantity ?? "ï¿½"}
                     </td>
                     <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/90 tabular-nums">
-                      {row.minStock ?? "—"}
+                      {row.minStock ?? "ï¿½"}
                     </td>
                     <td className="px-4 py-4 align-middle">
                       <span

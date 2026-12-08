@@ -1,10 +1,17 @@
-﻿import { useMemo } from "react";
+﻿import { useEffect } from "react";
+import { useDispatch, useSelector } from "react-redux";
 import { useParams, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { FiArrowLeft, FiArrowRight } from "react-icons/fi";
+import { FaSpinner } from "react-icons/fa";
 import { AiOutlineEdit } from "react-icons/ai";
 import Button from "components/Button";
-import { FAKE_DESIGNATIONS } from "../designationFakeData";
+import {
+  fetchDesignationById,
+  showCurrentDesignation,
+  showCurrentDesignationLoading,
+  clearCurrentDesignation,
+} from "store/slices/designationSlice";
 
 const fmt = (n) => (parseFloat(n) || 0).toLocaleString();
 
@@ -18,9 +25,9 @@ const LEVEL_COLORS = {
 };
 
 const InfoRow = ({ label, value }) => (
-  <div className="py-3 border-b border-slate-100 dark:border-white/5 last:border-0 flex gap-3">
+  <div className="py-3 border-b border-slate-100 dark:border-white/5 last:border-0 flex gap-3 min-w-0">
     <span className="w-48 shrink-0 text-sm text-slate-500 dark:text-white/50">{label}</span>
-    <span className="text-sm font-medium text-slate-800 dark:text-white">{value || "—"}</span>
+    <span className="text-sm font-medium text-slate-800 dark:text-white min-w-0 flex-1 break-all">{value || "—"}</span>
   </div>
 );
 
@@ -28,11 +35,25 @@ const DesignationDetail = () => {
   const { t, i18n } = useTranslation();
   const { id } = useParams();
   const navigate = useNavigate();
+  const dispatch = useDispatch();
   const isRTL = i18n.language === "ar";
 
-  const des = useMemo(() => FAKE_DESIGNATIONS.find((d) => d.id === id), [id]);
+  const des = useSelector(showCurrentDesignation);
+  const desLoading = useSelector(showCurrentDesignationLoading);
 
-  if (!des) return (
+  useEffect(() => {
+    dispatch(fetchDesignationById(id));
+    return () => dispatch(clearCurrentDesignation());
+  }, [id, dispatch]);
+
+  if (desLoading && (!des || des.id !== id)) {
+    return (
+      <div className="flex justify-center py-20">
+        <FaSpinner className="text-3xl animate-spin" />
+      </div>
+    );
+  }
+  if (!des || des.id !== id) return (
     <div className="p-10 text-center text-slate-400">{t("designation:not_found")}</div>
   );
 
@@ -51,7 +72,7 @@ const DesignationDetail = () => {
             />
             <div>
               <h1 className="text-3xl font-bold tracking-tight">{des.title}</h1>
-              <p className="text-mutedForeground text-sm">{des.code} · {des.department}</p>
+              <p className="text-mutedForeground text-sm">{des.code} · {des.departmentName || "—"}</p>
             </div>
           </div>
           <Button
@@ -71,16 +92,9 @@ const DesignationDetail = () => {
               <InfoRow label={t("designation:code")} value={des.code} />
               <InfoRow label={t("designation:title")} value={des.title} />
               <InfoRow label={t("designation:short_name")} value={des.shortName} />
-              <InfoRow label={t("designation:department")} value={des.department} />
+              <InfoRow label={t("designation:department")} value={des.departmentName} />
               <InfoRow label={t("designation:grade")} value={des.grade} />
-              <InfoRow label={t("designation:created_at")} value={des.createdAt} />
-            </div>
-
-            <div className="bg-white dark:bg-white/10 border border-slate-200 dark:border-white/20 rounded-3xl p-7">
-              <h2 className="font-semibold text-slate-800 dark:text-white mb-3">{t("designation:description")}</h2>
-              <p className="text-sm text-slate-600 dark:text-white/70">{des.description || "—"}</p>
-              <h2 className="font-semibold text-slate-800 dark:text-white mt-5 mb-3">{t("designation:responsibilities")}</h2>
-              <p className="text-sm text-slate-600 dark:text-white/70 whitespace-pre-wrap">{des.responsibilities || "—"}</p>
+              <InfoRow label={t("designation:created_at")} value={des.createdAt ? new Date(des.createdAt).toLocaleDateString() : null} />
             </div>
           </div>
 
@@ -103,7 +117,7 @@ const DesignationDetail = () => {
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-slate-500">{t("designation:employees")}</span>
-                  <span className="text-sm font-bold text-teal-700 dark:text-teal-300">{des.employeeCount}</span>
+                  <span className="text-sm font-bold text-teal-700 dark:text-teal-300">{des.employeeCount ?? "—"}</span>
                 </div>
               </div>
 

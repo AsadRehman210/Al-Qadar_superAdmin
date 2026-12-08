@@ -1,4 +1,3 @@
-import { FAKE_EMPLOYEES } from "pages/Employees/employeesFakeData";
 import { FAKE_ADMINS } from "pages/AdminManagement/adminFakeData";
 import { FAKE_MERCHANTS } from "pages/MerchantManagement/merchantFakeData";
 import dayjs from "dayjs";
@@ -28,7 +27,8 @@ export const categoryNameById = (id) => _categories.find((c) => c.id === id)?.na
 
 export const ASSET_STATUS_OPTIONS = ["In use", "In storage", "Maintenance", "Disposed"];
 
-const activeEmps = FAKE_EMPLOYEES.filter((e) => e.status === "active");
+// Assignments are filled from live employees in the UI — do not seed mock staff.
+const activeEmps = [];
 
 let _assets = [
   {
@@ -452,112 +452,3 @@ export function createAssetsBulk(rows) {
 
 export const categoryIdByCode = (code) =>
   _categories.find((c) => c.code?.toLowerCase() === String(code || "").toLowerCase())?.id ?? null;
-
-// ── Asset requests (request-to-own workflow) ──────────────────────────────
-export const REQUEST_STATUS_OPTIONS = ["Pending", "Approved", "Rejected", "Fulfilled"];
-export const REQUEST_PRIORITY_OPTIONS = ["Low", "Normal", "High", "Urgent"];
-
-let _requests = [
-  {
-    id: "req1",
-    employeeId: activeEmps[2]?._id || null,
-    employeeName: activeEmps[2]?.name || "—",
-    categoryId: "ac1",
-    justification: "Existing laptop is 5 years old and frequently overheats.",
-    priority: "High",
-    status: "Pending",
-    requestedDate: "2026-07-10",
-    decidedBy: null,
-    decidedDate: null,
-    decisionNotes: "",
-    fulfilledAssetId: null,
-    adminId: adminIdAt(0),
-    merchantId: merchantIdFor(adminIdAt(0), 0),
-  },
-  {
-    id: "req2",
-    employeeId: activeEmps[1]?._id || null,
-    employeeName: activeEmps[1]?.name || "—",
-    categoryId: "ac2",
-    justification: "Need a standing desk for back pain accommodation.",
-    priority: "Normal",
-    status: "Approved",
-    requestedDate: "2026-06-20",
-    decidedBy: "HR Admin",
-    decidedDate: "2026-06-22",
-    decisionNotes: "Approved — procurement in progress.",
-    fulfilledAssetId: null,
-    adminId: adminIdAt(1),
-    merchantId: merchantIdFor(adminIdAt(1), 1),
-  },
-];
-
-export const getAssetRequests = () => [..._requests];
-export const getAssetRequestById = (id) => _requests.find((r) => r.id === id) || null;
-
-export function createAssetRequest(data) {
-  const newReq = {
-    id: `req-${Date.now()}`,
-    status: "Pending",
-    decidedBy: null,
-    decidedDate: null,
-    decisionNotes: "",
-    fulfilledAssetId: null,
-    requestedDate: dayjs().format("YYYY-MM-DD"),
-    ...data,
-  };
-  _requests = [newReq, ..._requests];
-  return newReq.id;
-}
-
-export function decideAssetRequest(id, { status, decidedBy, decisionNotes }) {
-  _requests = _requests.map((r) =>
-    r.id === id ? { ...r, status, decidedBy: decidedBy || "Admin", decidedDate: dayjs().format("YYYY-MM-DD"), decisionNotes: decisionNotes || "" } : r,
-  );
-}
-
-export function fulfillAssetRequest(id, assetId) {
-  const req = _requests.find((r) => r.id === id);
-  if (!req) return;
-  assignAsset(assetId, { employeeId: req.employeeId, employeeName: req.employeeName, assignedDate: dayjs().format("YYYY-MM-DD"), notes: `Fulfilled request ${req.id}`, assignedBy: "Admin" });
-  _requests = _requests.map((r) => (r.id === id ? { ...r, status: "Fulfilled", fulfilledAssetId: assetId } : r));
-}
-
-// ── Physical audits (stock-take) ──────────────────────────────────────────
-export const AUDIT_RESULT_OPTIONS = ["Pending", "Verified", "Missing", "Damaged"];
-
-let _audits = [];
-
-export const getAudits = () => [..._audits];
-export const getAuditById = (id) => _audits.find((a) => a.id === id) || null;
-export const getActiveAudit = () => _audits.find((a) => a.status === "In Progress") || null;
-
-export function startAssetAudit(startedBy = "Admin", scope = {}) {
-  const activeList = _assets.filter((a) => a.status !== "Disposed");
-  const session = {
-    id: `aud-${Date.now()}`,
-    startedAt: dayjs().toISOString(),
-    startedBy,
-    status: "In Progress",
-    completedAt: null,
-    adminId: scope.adminId ?? adminIdAt(_audits.length),
-    merchantId: scope.merchantId ?? merchantIdFor(scope.adminId ?? adminIdAt(_audits.length), _audits.length),
-    results: activeList.map((a) => ({ assetId: a.id, status: "Pending", notes: "", checkedAt: null })),
-  };
-  _audits = [session, ..._audits];
-  return session.id;
-}
-
-export function recordAuditResult(sessionId, assetId, status, notes = "") {
-  _audits = _audits.map((session) => {
-    if (session.id !== sessionId) return session;
-    return {
-      ...session,
-      results: session.results.map((r) => (r.assetId === assetId ? { ...r, status, notes, checkedAt: dayjs().toISOString() } : r)),
-    };
-  });
-}
-
-export function completeAssetAudit(sessionId) {
-  _audits = _audits.map((session) => (session.id === sessionId ? { ...session, status: "Completed", completedAt: dayjs().toISOString() } : session));
-}

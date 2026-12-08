@@ -183,8 +183,8 @@ const PersonalDetailsTab = ({ data }) => {
                 >
                   <Icon className={`h-5 w-5 shrink-0 ${expired ? "text-rose-500" : soon ? "text-amber-500" : "text-emerald-600 dark:text-emerald-400"}`} />
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs font-medium text-slate-500 dark:text-white/60 truncate">{label}</p>
-                    <p className="font-medium text-slate-900 dark:text-white truncate">{value || "-"}</p>
+                    <p className="text-xs font-medium text-slate-500 dark:text-white/60">{label}</p>
+                    <p className="font-medium text-slate-900 dark:text-white">{value || "-"}</p>
                     {expired && <p className="text-xs text-rose-600 font-semibold">⚠ {t("orgHr:expired")}</p>}
                     {soon && <p className="text-xs text-amber-600 font-semibold">⚠ {t("orgHr:expiring_soon")}</p>}
                   </div>
@@ -228,8 +228,8 @@ const PersonalDetailsTab = ({ data }) => {
                   >
                     <Icon className={`h-5 w-5 shrink-0 ${expired ? "text-rose-500" : soon ? "text-amber-500" : "text-blue-600 dark:text-blue-400"}`} />
                     <div className="min-w-0 flex-1">
-                      <p className="text-xs font-medium text-slate-500 dark:text-white/60 truncate">{label}</p>
-                      <p className="font-semibold text-slate-900 dark:text-white truncate">{value || "-"}</p>
+                      <p className="text-xs font-medium text-slate-500 dark:text-white/60">{label}</p>
+                      <p className="font-semibold text-slate-900 dark:text-white">{value || "-"}</p>
                       {expired && <p className="text-xs text-rose-600 font-bold flex items-center gap-1"><FiAlertTriangle className="h-3 w-3" /> {t("orgHr:expired")}</p>}
                       {soon && <p className="text-xs text-amber-600 font-bold flex items-center gap-1"><FiAlertTriangle className="h-3 w-3" /> {t("orgHr:expiring_soon")}</p>}
                     </div>

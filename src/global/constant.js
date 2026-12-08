@@ -150,8 +150,6 @@ export const breadcrumbs = [
   { url: "/assets", title: "sidebar_assets" },
   { url: "/assets-categories", title: "sidebar_asset_categories" },
   { url: "/assets/reports", title: "sidebar_asset_reports" },
-  { url: "/assets/requests", title: "sidebar_asset_requests" },
-  { url: "/assets/audits", title: "sidebar_asset_audits" },
   { url: "/warehouse/transfers", title: "sidebar_stock_transfers" },
   { url: "/warehouse/grn", title: "sidebar_goods_receipt" },
   { url: "/warehouse/issues", title: "sidebar_stock_issues" },
@@ -209,6 +207,109 @@ export const ibanLengths = {};
 
 // Shared across pages that used to redeclare the same literal locally.
 // Consolidated here so every module points at one source of truth.
+
+// ── HR (Employees / Departments / Designations) option lists ──
+// Employee lifecycle status. Kept lowercase to match the backend enum.
+export const employeeStatusOptions = [
+  { id: "probation", title: "Probation" },
+  { id: "active", title: "Active" },
+  { id: "resigned", title: "Resigned" },
+  { id: "retired", title: "Retired" },
+  { id: "terminated", title: "Terminated" },
+  { id: "absconding", title: "Absconding" },
+];
+
+export const employeeStatusBadge = {
+  probation: "bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300",
+  active: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300",
+  resigned: "bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-white/70",
+  retired: "bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300",
+  terminated: "bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-300",
+  absconding: "bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300",
+};
+
+export const employeeStatusFilterOptions = [
+  { id: "all", title: "All Status" },
+  ...employeeStatusOptions,
+];
+
+export const nationalityOptions = [
+  { id: "Saudi", title: "Saudi" },
+  { id: "Expatriate", title: "Expatriate" },
+];
+
+export const genderOptions = [
+  { id: "male", title: "Male" },
+  { id: "female", title: "Female" },
+];
+
+export const bloodGroupOptions = [
+  { id: "A+", title: "A+" },
+  { id: "A-", title: "A−" },
+  { id: "B+", title: "B+" },
+  { id: "B-", title: "B−" },
+  { id: "AB+", title: "AB+" },
+  { id: "AB-", title: "AB−" },
+  { id: "O+", title: "O+" },
+  { id: "O-", title: "O−" },
+];
+
+export const maritalStatusOptions = [
+  { id: "single", title: "Single" },
+  { id: "married", title: "Married" },
+];
+
+export const skillProficiencyOptions = [
+  { id: "beginner", title: "Beginner" },
+  { id: "intermediate", title: "Intermediate" },
+  { id: "advanced", title: "Advanced" },
+  { id: "expert", title: "Expert" },
+];
+
+export const skillTypeOptions = [
+  { id: "technical", title: "Technical" },
+  { id: "soft_skill", title: "Soft Skill" },
+  { id: "language", title: "Language" },
+];
+
+export const employmentTypeOptions = [
+  { id: "permanent", title: "Permanent" },
+  { id: "contract", title: "Contract" },
+  { id: "trainee", title: "Trainee" },
+];
+
+export const departmentStatusOptions = [
+  { id: "Active", title: "department:status_active" },
+  { id: "Inactive", title: "department:status_inactive" },
+];
+
+export const designationLevelOptions = [
+  { id: "C-Level", title: "C-Level" },
+  { id: "Director", title: "Director" },
+  { id: "Manager", title: "Manager" },
+  { id: "Supervisor", title: "Supervisor" },
+  { id: "Staff", title: "Staff" },
+  { id: "Intern", title: "Intern" },
+];
+
+export const designationLevelFilterOptions = [
+  { id: "", title: "All Levels" },
+  ...designationLevelOptions,
+];
+
+export const designationGradeOptions = [
+  { id: "G-1", title: "Grade 1" },
+  { id: "G-2", title: "Grade 2" },
+  { id: "G-3", title: "Grade 3" },
+  { id: "G-4", title: "Grade 4" },
+  { id: "G-5", title: "Grade 5" },
+];
+
+export const salaryPaymentStatusOptions = [
+  { id: "pending", title: "Pending" },
+  { id: "processing", title: "Processing" },
+  { id: "paid", title: "Paid" },
+];
 
 // Generic Active/Inactive status pill classes — Departments/Categories/Products tables.
 export const activeInactiveBadgeClass = {

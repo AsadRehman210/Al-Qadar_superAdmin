@@ -1,9 +1,18 @@
-﻿import { useParams, useNavigate } from "react-router";
+﻿import { useEffect } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { useParams, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { FiArrowLeft, FiArrowRight } from "react-icons/fi";
+import { FaSpinner } from "react-icons/fa";
+import moment from "moment";
 import Button from "components/Button";
 import { FaRegEdit } from "react-icons/fa";
-import { getDepartmentById } from "../departmentFakeData";
+import {
+  fetchDepartmentById,
+  showCurrentDepartment,
+  showCurrentDepartmentLoading,
+  clearCurrentDepartment,
+} from "store/slices/departmentSlice";
 
 const DetailField = ({ label, value }) => (
   <div>
@@ -19,11 +28,26 @@ const DetailField = ({ label, value }) => (
 const DepartmentDetail = () => {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
+  const dispatch = useDispatch();
   const { id } = useParams();
 
-  const dept = getDepartmentById(id);
+  const dept = useSelector(showCurrentDepartment);
+  const deptLoading = useSelector(showCurrentDepartmentLoading);
 
-  if (!dept) {
+  useEffect(() => {
+    dispatch(fetchDepartmentById(id));
+    return () => dispatch(clearCurrentDepartment());
+  }, [id, dispatch]);
+
+  if (deptLoading && (!dept || dept.id !== id)) {
+    return (
+      <div className="flex justify-center py-20">
+        <FaSpinner className="text-3xl animate-spin" />
+      </div>
+    );
+  }
+
+  if (!dept || dept.id !== id) {
     return (
       <div className="p-8 text-center">
         <p className="text-slate-600 dark:text-white/70">{t("no_record_found")}</p>
@@ -57,7 +81,7 @@ const DepartmentDetail = () => {
               {dept.departmentCode} — {dept.name}
             </h1>
             <p className="text-mutedForeground text-sm">
-              {t("department:detail_title")} · {dept.hodName}
+              {t("department:detail_title")} · {dept.hodName || "—"}
             </p>
           </div>
           <Button
@@ -85,7 +109,7 @@ const DepartmentDetail = () => {
           <DetailField label={t("department:location")} value={dept.location} />
           <DetailField
             label={t("department:established_date")}
-            value={dept.establishedDate}
+            value={dept.establishedDate ? moment(dept.establishedDate).format("DD-MM-YYYY") : null}
           />
           <DetailField
             label={t("department:status")}

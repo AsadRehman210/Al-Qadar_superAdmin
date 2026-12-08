@@ -8,6 +8,9 @@ import authSlice from "./slices/authSlice";
 import uniqueSlice from "./slices/uniqueSlice";
 import headerSlice from "./slices/headerSlice";
 import employeeSlice from "./slices/employeeSlice";
+import departmentSlice from "./slices/departmentSlice";
+import designationSlice from "./slices/designationSlice";
+import salarySlice from "./slices/salarySlice";
 import adminSlice from "./slices/adminSlice";
 import merchantSlice from "./slices/merchantSlice";
 import roleSlice from "./slices/roleSlice";
@@ -32,6 +35,9 @@ const rootReducer = combineReducers({
   unique: uniqueSlice,
   header: headerSlice,
   employee: employeeSlice,
+  department: departmentSlice,
+  designation: designationSlice,
+  salary: salarySlice,
   admin: adminSlice,
   merchant: merchantSlice,
   role: roleSlice,

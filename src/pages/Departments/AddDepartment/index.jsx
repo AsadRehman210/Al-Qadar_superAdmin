@@ -2,7 +2,9 @@
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router";
+import { useDispatch, useSelector } from "react-redux";
 import { FiArrowLeft, FiArrowRight } from "react-icons/fi";
+import { FaSpinner } from "react-icons/fa";
 import moment from "moment";
 import { toast } from "react-toastify";
 import Button from "components/Button";
@@ -11,21 +13,45 @@ import FormTextarea from "components/FormTextarea";
 import Datepicker from "components/Datepicker";
 import SelectDropdown from "components/SelectDropdown";
 import Calender from "images/icons/calender.png";
-import { getDepartmentById, addDepartment, updateDepartment } from "../departmentFakeData";
-
-const STATUS_OPTIONS = [
-  { title: "department:status_active", id: "Active" },
-  { title: "department:status_inactive", id: "Inactive" },
-];
+import { departmentStatusOptions } from "global/constant";
+import {
+  fetchDepartmentById,
+  createDepartment,
+  updateDepartment,
+  showCurrentDepartment,
+  showCurrentDepartmentLoading,
+  clearCurrentDepartment,
+} from "store/slices/departmentSlice";
+import { fetchEmployees, showEmployees } from "store/slices/employeeSlice";
 
 const AddDepartment = () => {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
+  const dispatch = useDispatch();
   const { id } = useParams();
-  const [selStatus, setSelStatus] = useState(STATUS_OPTIONS[0]);
+  const [selStatus, setSelStatus] = useState(departmentStatusOptions[0]);
   const [selEstablishedDate, setSelEstablishedDate] = useState("");
+  const [selHod, setSelHod] = useState(null);
 
-  const existing = useMemo(() => (id ? getDepartmentById(id) : null), [id]);
+  const existing = useSelector(showCurrentDepartment);
+  const loading = useSelector(showCurrentDepartmentLoading);
+  const employees = useSelector(showEmployees);
+
+  // Only an active employee can be Head of Department — matches the
+  // backend's own validation.
+  const hodOptions = useMemo(
+    () =>
+      employees
+        .filter((e) => e.status === "active")
+        .map((e) => ({ id: e.id, title: `${e.first_name || ""} ${e.last_name || ""}`.trim() || e.employeeCode })),
+    [employees],
+  );
+
+  useEffect(() => {
+    dispatch(fetchEmployees());
+    if (id) dispatch(fetchDepartmentById(id));
+    return () => dispatch(clearCurrentDepartment());
+  }, [id, dispatch]);
 
   const {
     register,
@@ -47,9 +73,9 @@ const AddDepartment = () => {
   });
 
   useEffect(() => {
-    if (existing) {
+    if (existing && existing.id === id) {
       const establishedFmt = existing.establishedDate
-        ? moment(existing.establishedDate, "YYYY-MM-DD").format("DD-MM-YYYY")
+        ? moment(existing.establishedDate).format("DD-MM-YYYY")
         : "";
       reset({
         departmentCode: existing.departmentCode || "",
@@ -60,24 +86,46 @@ const AddDepartment = () => {
         status: existing.status || "Active",
       });
       setSelEstablishedDate(establishedFmt);
-      const st = STATUS_OPTIONS.find((o) => o.id === existing.status);
+      const st = departmentStatusOptions.find((o) => o.id === existing.status);
       if (st) setSelStatus(st);
+      setSelHod(
+        existing.hodEmployeeId ? { id: existing.hodEmployeeId, title: existing.hodName || "" } : null,
+      );
     }
-  }, [existing, reset]);
+  }, [existing, id, reset]);
 
-  const onSubmit = (data) => {
+  // The backend only lets admin/merchant accounts write departments; when a
+  // super_admin submits, the API's rejection message is shown as-is.
+  const onSubmit = async (data) => {
     const payload = {
       ...data,
+      status: selStatus?.id,
+      hodEmployeeId: selHod?.id || null,
       establishedDate: data.establishedDate
         ? moment(data.establishedDate, "DD-MM-YYYY").format("YYYY-MM-DD")
-        : "",
-      status: selStatus?.id,
+        : undefined,
     };
-    if (existing) updateDepartment(existing.id, payload);
-    else addDepartment(payload);
-    toast.success(existing ? t("department:update_success") : t("department:save_success"));
-    navigate("/departments");
+    try {
+      if (id) {
+        await dispatch(updateDepartment({ id, data: payload })).unwrap();
+        toast.success(t("department:update_success"));
+      } else {
+        await dispatch(createDepartment(payload)).unwrap();
+        toast.success(t("department:save_success"));
+      }
+      navigate("/departments");
+    } catch (err) {
+      toast.error(err || t("department:save_failed"));
+    }
   };
+
+  if (id && loading && !existing) {
+    return (
+      <div className="flex justify-center py-20">
+        <FaSpinner className="text-3xl animate-spin" />
+      </div>
+    );
+  }
 
   const isRTL = i18n.language === "ar";
   const maxEstablished = moment().format("DD-MM-YYYY");
@@ -96,7 +144,7 @@ const AddDepartment = () => {
           />
           <div className="flex flex-col space-y-2 min-w-0 flex-1">
             <h1 className="text-3xl font-bold tracking-tight">
-              {existing
+              {id
                 ? t("department:edit_department")
                 : t("department:add_department")}
             </h1>
@@ -118,6 +166,9 @@ const AddDepartment = () => {
               errors={errors}
               placeholder="HR-001"
               required
+              pattern={/[A-Za-z0-9\-_]/}
+              minLength={2}
+              maxLength={100}
             />
             <FormInput
               label={t("department:department_name")}
@@ -127,7 +178,15 @@ const AddDepartment = () => {
               required
               pattern={/[a-zA-Z0-9\s.'-]/}
               minLength={2}
-              maxLength={150}
+              maxLength={100}
+            />
+            <SelectDropdown
+              label={t("department:hod_name")}
+              data={hodOptions}
+              selected={selHod}
+              setSelected={setSelHod}
+              placeholder={t("department:select_hod")}
+              emptyMessage={t("department:no_active_employees")}
             />
             <FormInput
               label={t("department:location")}
@@ -154,7 +213,7 @@ const AddDepartment = () => {
             />
             <SelectDropdown
               label="department:status"
-              data={STATUS_OPTIONS}
+              data={departmentStatusOptions}
               selected={selStatus}
               setSelected={setSelStatus}
               name="status"
@@ -184,7 +243,7 @@ const AddDepartment = () => {
               btn="secondary"
               onClick={() => navigate("/departments")}
             />
-            <Button type="submit" title={existing ? t("update") : t("department:save")} btn="primary" />
+            <Button type="submit" title={id ? t("update") : t("department:save")} btn="primary" />
           </div>
         </form>
       </div>

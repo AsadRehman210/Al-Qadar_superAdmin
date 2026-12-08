@@ -137,7 +137,7 @@ const PaginatedSelectBox = ({
           disabled ? "opacity-60 cursor-not-allowed" : "hover:border-primary cursor-pointer"
         }`}
       >
-        <span className={`truncate ${selectedOption ? "text-slate-900 dark:text-white" : "text-slate-400"}`}>
+        <span className={` ${selectedOption ? "text-slate-900 dark:text-white" : "text-slate-400"}`}>
           {selectedOption ? selectedOption.label : placeholder}
         </span>
         <span className="flex items-center gap-1 shrink-0 text-slate-400">
@@ -182,7 +182,7 @@ const PaginatedSelectBox = ({
                     type="button"
                     key={String(opt.value)}
                     onClick={() => handleSelect(opt)}
-                    className={`w-full text-left px-3 py-2 text-sm truncate transition-colors ${
+                    className={`w-full text-left px-3 py-2 text-sm  transition-colors ${
                       String(value) === String(opt.value)
                         ? "bg-teal-500/10 text-teal-700 dark:text-teal-300 font-medium"
                         : "text-slate-700 dark:text-white/90 hover:bg-slate-50 dark:hover:bg-white/10"

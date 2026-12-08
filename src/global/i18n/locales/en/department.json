@@ -22,5 +22,10 @@
   "detail_title": "Department details",
   "search_placeholder": "Search by name or code...",
   "save_success": "Department created successfully",
-  "update_success": "Department updated successfully"
+  "update_success": "Department updated successfully",
+  "save_failed": "Failed to save department",
+  "select_hod": "Select an active employee",
+  "no_active_employees": "No active employees available",
+  "delete_success": "Department deleted successfully",
+  "delete_failed": "Failed to delete department"
 }

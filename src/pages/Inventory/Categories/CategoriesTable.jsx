@@ -11,7 +11,7 @@ import { rows, activeInactiveBadgeClass } from "global/constant";
 import { FAKE_CATEGORY_RECORDS, categoryNameById } from "../categoryFakeData";
 
 const formatTs = (iso) => {
-  if (!iso) return "—";
+  if (!iso) return "ï¿½";
   try {
     return new Date(iso).toLocaleString();
   } catch {
@@ -80,8 +80,8 @@ const CategoriesTable = ({ data, page = 1, setPage }) => {
                       ? categoryNameById(row.parentCategoryId)
                       : t("product:no_parent_category")}
                   </td>
-                  <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/90 max-w-[240px] truncate">
-                    {row.description || "—"}
+                  <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/90 max-w-[240px]">
+                    {row.description || "ï¿½"}
                   </td>
                   <td className="px-4 py-4 align-middle">
                     <span

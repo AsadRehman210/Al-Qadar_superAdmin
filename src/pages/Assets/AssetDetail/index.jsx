@@ -1,5 +1,6 @@
-﻿import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams, useNavigate } from "react-router";
+import { useDispatch, useSelector } from "react-redux";
 import { useTranslation } from "react-i18next";
 import { FiArrowLeft, FiArrowRight, FiAlertTriangle, FiShield, FiTool, FiUser, FiTrendingDown, FiTrash2, FiMapPin, FiFile, FiDownload, FiPaperclip, FiPrinter } from "react-icons/fi";
 import { FaRegEdit } from "react-icons/fa";
@@ -10,8 +11,8 @@ import { Tab, TabGroup, TabList, TabPanel, TabPanels } from "@headlessui/react";
 import Button from "components/Button";
 import FormInput from "components/FormInput";
 import SelectDropdown from "components/SelectDropdown";
-import { FAKE_EMPLOYEES } from "pages/Employees/employeesFakeData";
 import { checkRoleAuth } from "global/helper";
+import { fetchEmployees, showEmployees } from "store/slices/employeeSlice";
 import {
   getAssetById,
   categoryNameById,
@@ -52,10 +53,16 @@ const DOC_TYPES = ["Invoice", "Warranty Card", "Manual", "Photo", "Other"];
 const AssetDetail = () => {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
+  const dispatch = useDispatch();
   const { id } = useParams();
   const isRTL = i18n.language === "ar";
+  const employees = useSelector(showEmployees);
   const [, setTick] = useState(0);
   const refresh = () => setTick((n) => n + 1);
+
+  useEffect(() => {
+    if (!employees.length) dispatch(fetchEmployees({ limit: 1000 }));
+  }, [dispatch, employees.length]);
 
   // Assignment form state
   const [showAssign, setShowAssign] = useState(false);
@@ -91,6 +98,22 @@ const AssetDetail = () => {
   const [showTagModal, setShowTagModal] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState(null);
 
+  const empOptions = useMemo(
+    () =>
+      (employees || [])
+        .filter((e) => String(e.status || "").toLowerCase() === "active")
+        .map((e) => {
+          const name =
+            e.name ||
+            `${e.first_name || ""} ${e.last_name || ""}`.trim() ||
+            e.employeeCode ||
+            String(e._id || e.id);
+          const code = e.employee_id || e.employeeCode || "";
+          return { id: e._id || e.id, title: code ? `${name} (${code})` : name, name };
+        }),
+    [employees],
+  );
+
   const asset = getAssetById(id);
 
   if (!asset) {
@@ -107,12 +130,15 @@ const AssetDetail = () => {
   const bookValue = calcCurrentBookValue(asset);
   const purchaseCost = parseFloat(asset.purchaseCost) || parseFloat(asset.currentValue) || 0;
   const accDep = Math.max(0, purchaseCost - bookValue);
-  const empOptions = FAKE_EMPLOYEES.filter((e) => e.status === "active").map((e) => ({ id: e._id, title: `${e.name} (${e.employee_id})` }));
 
   const handleAssign = () => {
     if (!assignEmp) return;
-    const emp = FAKE_EMPLOYEES.find((e) => e._id === assignEmp.id);
-    assignAsset(id, { employeeId: emp._id, employeeName: emp.name, assignedDate: assignDate, notes: assignNotes });
+    assignAsset(id, {
+      employeeId: assignEmp.id,
+      employeeName: assignEmp.name || assignEmp.title,
+      assignedDate: assignDate,
+      notes: assignNotes,
+    });
     setShowAssign(false); refresh();
   };
   const handleReturn = () => {
@@ -813,7 +839,7 @@ const AssetDetail = () => {
                             <FiFile className="h-4 w-4" />
                           </span>
                           <div className="min-w-0">
-                            <p className="text-sm font-medium text-slate-800 dark:text-white/90 truncate">{d.name}</p>
+                            <p className="text-sm font-medium text-slate-800 dark:text-white/90">{d.name}</p>
                             <p className="text-xs text-slate-400 dark:text-white/40">
                               {d.docType} · {t("asset:uploaded_on")} {dayjs(d.uploadedAt).format("YYYY-MM-DD")}{d.uploadedBy ? ` · ${d.uploadedBy}` : ""}
                             </p>

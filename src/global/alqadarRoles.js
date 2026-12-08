@@ -24,8 +24,6 @@ export const alqadar_role_ids = {
   ...crud("designation"),
   ...crud("asset"),
   ...crud("asset-category"),
-  ...crud("asset-request"),
-  ...crud("asset-audit"),
   ...crud("asset-purchase"),
   ...crud("inventory-product"),
   ...crud("inventory-category"),
@@ -66,8 +64,6 @@ const HREF_VIEW_PERMISSION = {
   "/shifts": "designation.view",
   "/assets": "asset.view",
   "/assets-categories": "asset-category.view",
-  "/assets/requests": "asset-request.view",
-  "/assets/audits": "asset-audit.view",
   "/assets/reports": "asset.view",
   "/assets/purchases": "asset-purchase.view",
   "/inventory/products": "inventory-product.view",
@@ -130,8 +126,6 @@ export const alqadar_roles = [
   section("Assets", "sidebar_assets_section", [
     grp("Assets", "sidebar_assets", crudRows("asset", "Asset")),
     grp("Asset Categories", "sidebar_asset_categories", crudRows("asset-category", "Asset Category")),
-    grp("Asset Requests", "sidebar_asset_requests", crudRows("asset-request", "Asset Request")),
-    grp("Asset Audits", "sidebar_asset_audits", crudRows("asset-audit", "Asset Audit")),
     grp("Asset Purchases", "sidebar_asset_purchases", crudRows("asset-purchase", "Asset Purchase")),
   ]),
   section("Products", "sidebar_products_section", [

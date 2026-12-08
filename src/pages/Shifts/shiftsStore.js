@@ -7,14 +7,9 @@ export const calcShiftWorkingHours = (start, end, breakMinutes = 0) => {
   return Math.max(0, Math.round(((mins - (breakMinutes || 0)) / 60) * 100) / 100);
 };
 
-let _shifts = [
-  { id: "shift-day", name: "General / Day", start: "09:00", end: "18:00", breakMinutes: 60, adminId: "adm-1", merchantId: null },
-  { id: "shift-morning", name: "Morning", start: "06:00", end: "14:00", breakMinutes: 30, adminId: "adm-2", merchantId: "mer-2" },
-  { id: "shift-evening", name: "Evening", start: "14:00", end: "22:00", breakMinutes: 30, adminId: "adm-3", merchantId: null },
-  { id: "shift-night", name: "Night", start: "22:00", end: "06:00", breakMinutes: 45, adminId: "adm-4", merchantId: "mer-4" },
-].map((s) => ({ ...s, workingHours: calcShiftWorkingHours(s.start, s.end, s.breakMinutes) }));
-
-export const FAKE_SHIFTS = _shifts;
+// In-memory shift store. Starts empty — no seeded rows. There is no shifts
+// backend yet, so shifts live only for the current browser session.
+let _shifts = [];
 
 export const getShifts = () => [..._shifts];
 

@@ -17,7 +17,7 @@ import {
 import { productTypeBadge as TYPE_BADGE } from "global/constant";
 
 const formatTs = (iso) => {
-  if (!iso) return "—";
+  if (!iso) return "ï¿½";
   try {
     return new Date(iso).toLocaleString();
   } catch {
@@ -95,7 +95,7 @@ const ProductsTable = ({ data, page = 1, setPage }) => {
                   <td className="px-4 py-4 align-middle text-slate-700 dark:text-white/90 pl-6 font-semibold">
                     {row.sku}
                   </td>
-                  <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/90 font-medium max-w-[200px] truncate">
+                  <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/90 font-medium max-w-[200px]">
                     {row.productName}
                   </td>
                   <td className="px-4 py-4 align-middle">
@@ -114,9 +114,9 @@ const ProductsTable = ({ data, page = 1, setPage }) => {
                     {categoryLabel(row.categoryId)}
                   </td>
                   <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/90">
-                    {row.unit ? t(`product:unit_${row.unit}`) : "—"}
+                    {row.unit ? t(`product:unit_${row.unit}`) : "ï¿½"}
                   </td>
-                  <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/90 max-w-[140px] truncate">
+                  <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/90 max-w-[140px]">
                     {brandLabel(row)}
                   </td>
                   <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/90 font-medium whitespace-nowrap">
