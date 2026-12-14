@@ -100,5 +100,8 @@
   "opening_imported_on": "Imported on {{date}}",
   "logo": "Logo",
   "logo_hint": "PNG, JPG or JPEG. Max {{size}} MB.",
-  "logo_too_large": "Logo must be {{size}} MB or smaller."
+  "logo_too_large": "Logo must be {{size}} MB or smaller.",
+  "portal_expiry_required": "Select a portal expiry date",
+  "portal_expiry_past": "Portal expiry date cannot be in the past",
+  "select_currency": "Select currency"
 }

@@ -69,7 +69,6 @@
   "role_name": "Role Name",
   "permissions": "Permissions",
   "select_all": "Select All",
-
   "save": "Save",
   "update": "Update",
   "cancel": "Cancel",
@@ -88,7 +87,6 @@
   "phone_number_required": "Enter Valid Phone number",
   "yes": "Yes",
   "no": "No",
-
   "email": "Email",
   "password": "Password",
   "confirm_password": "Confirm Password",
@@ -98,23 +96,27 @@
   "password_security_hint": "Use at least 8 characters with a mix of letters and numbers.",
   "password_validation_msg": "Min 8+ chars, uppercase, lowercase, digit & special character.",
   "forgot_password?": "Forgot password?",
-
   "logout": "Log out",
   "logout_confirmation": "Are you sure you want to log out?",
-
   "no_record_found": "No record found",
   "not_found": "Not found",
   "error": "Something went wrong",
   "oops_wrong": "Oops! Something went wrong.",
   "go_back": "Go back",
   "404_not_found": "404 — Page not found",
-
   "amount": "Amount",
   "per_page": "per page",
   "go_to_page": "Go to page",
-  "search_page": "Search page�",
+  "search_page": "Search page…",
   "click_to_jump": "Click to jump to a page",
   "no_pages_found": "No pages found",
   "active": "Active",
-  "inactive": "In-Active"
+  "inactive": "Inactive",
+  "role": "Role",
+  "status": "Status",
+  "search": "Search",
+  "added_successfully": "Added successfully",
+  "updated_successfully": "Updated successfully",
+  "deleted_successfully": "Deleted successfully",
+  "something_went_wrong": "Something went wrong"
 }

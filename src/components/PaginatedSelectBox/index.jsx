@@ -44,7 +44,9 @@ const PaginatedSelectBox = ({
     loadOptions({ page: 1, size: pageSize, search: debouncedSearch })
       .then((res) => {
         if (cancelled || seq !== requestSeq.current) return;
-        setOptions(res?.options || []);
+        // Dedupe by value: duplicate values = duplicate React keys = stale rows.
+        const seen = new Set();
+        setOptions((res?.options || []).filter((o) => !seen.has(String(o.value)) && seen.add(String(o.value))));
         setHasNextPage(Boolean(res?.hasNextPage));
         setPage(1);
       })

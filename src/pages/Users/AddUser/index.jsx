@@ -162,7 +162,6 @@ const AddUser = () => {
               setValue={setValue}
               trigger={trigger}
               labelClass="text-linkText"
-              country="sa"
               defPhone={editData?.phone}
             />
             <SelectDropdown

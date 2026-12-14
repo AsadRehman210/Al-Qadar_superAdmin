@@ -40,7 +40,7 @@ const ImageWithFallback = ({
         </div>
       )}
       <img
-        src={imgSrc}
+        src={imgSrc || undefined}
         alt={alt}
         className={className}
         onLoad={handleLoad}

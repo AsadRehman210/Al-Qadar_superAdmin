@@ -6,7 +6,7 @@ import { TabGroup, TabList, Tab, TabPanels, TabPanel } from "@headlessui/react";
 import {
   FiArrowLeft, FiArrowRight, FiEdit2,
   FiUser, FiShoppingBag, FiSettings, FiCreditCard,
-  FiCheckCircle, FiAlertCircle, FiClock, FiPlus, FiLock, FiUnlock, FiX,
+  FiAlertCircle, FiPlus, FiLock, FiUnlock, FiX,
 } from "react-icons/fi";
 import { toast } from "react-toastify";
 import Button from "components/Button";
@@ -103,11 +103,20 @@ const addMonths = (dateStr, months) => {
   return d.toISOString().split("T")[0];
 };
 
+// A payment extends access: the new period starts from the current expiry when
+// that is still in the future, not from the payment date — otherwise paying
+// early would silently cut the access already paid for.
+const extendFrom = (paymentDate, currentExpiry) => {
+  const cur = currentExpiry ? String(currentExpiry).slice(0, 10) : "";
+  return cur && cur > paymentDate ? cur : paymentDate;
+};
+
 const RecordPaymentForm = ({ admin, onClose }) => {
   const { t } = useTranslation("admin");
   const dispatch = useDispatch();
+  const currentExpiry = admin.portalExpiryDate ? String(admin.portalExpiryDate).slice(0, 10) : "";
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
-  const [expiryDate, setExpiryDate] = useState(() => addMonths(new Date().toISOString().split("T")[0], 1));
+  const [expiryDate, setExpiryDate] = useState(() => addMonths(extendFrom(new Date().toISOString().split("T")[0], currentExpiry), 1));
   const [expiryTouched, setExpiryTouched] = useState(false);
   const [amount, setAmount] = useState(0);
   const [selMethod, setSelMethod] = useState(billingPaymentMethodOptions[0]);
@@ -117,8 +126,10 @@ const RecordPaymentForm = ({ admin, onClose }) => {
 
   const handleDateChange = (v) => {
     setDate(v);
-    if (!expiryTouched) setExpiryDate(addMonths(v, 1));
+    if (!expiryTouched) setExpiryDate(addMonths(extendFrom(v, currentExpiry), 1));
   };
+
+  const shortensAccess = Boolean(currentExpiry && expiryDate && expiryDate < currentExpiry);
 
   const handleExpiryChange = (v) => {
     setExpiryDate(v);
@@ -131,6 +142,22 @@ const RecordPaymentForm = ({ admin, onClose }) => {
     e.preventDefault();
     if (expiryDate && date && expiryDate < date) {
       toast.error(t("expiry_after_payment", { defaultValue: "Expiry date must be on or after the payment date." }));
+      return;
+    }
+    if (!(Number(amount) > 0)) {
+      toast.error(t("amount_positive", { defaultValue: "Amount must be greater than 0." }));
+      return;
+    }
+    if (
+      shortensAccess &&
+      !window.confirm(
+        t("confirm_shorten_expiry", {
+          defaultValue: "This sets the portal expiry to {{next}}, earlier than the current {{current}}. The admin will lose the access already paid for. Continue?",
+          next: expiryDate,
+          current: currentExpiry,
+        })
+      )
+    ) {
       return;
     }
     setSubmitting(true);
@@ -176,6 +203,15 @@ const RecordPaymentForm = ({ admin, onClose }) => {
           value={expiryDate}
           onValueChange={handleExpiryChange}
           inputClass="!h-10 !rounded-lg"
+          helperText={
+            shortensAccess ? (
+              <span className="text-amber-600 dark:text-amber-300 font-medium">
+                {t("expiry_earlier_warning", { defaultValue: "Earlier than the current expiry ({{current}}) — this cuts access.", current: currentExpiry })}
+              </span>
+            ) : currentExpiry ? (
+              t("expiry_current_hint", { defaultValue: "Current expiry: {{current}}", current: currentExpiry })
+            ) : undefined
+          }
         />
         <FormInput
           label={`${t("amount")} (${admin.currency || "SAR"})`}
@@ -487,7 +523,7 @@ const AdminDetail = () => {
               {payments.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-12 gap-2 text-slate-400">
                   <FiCreditCard size={32} />
-                  <p className="text-sm">No payments recorded yet</p>
+                  <p className="text-sm">{t("no_payments", { defaultValue: "No payments recorded yet" })}</p>
                 </div>
               ) : (
                 <div className="overflow-x-auto">
@@ -525,7 +561,7 @@ const AdminDetail = () => {
               <div className="bg-white dark:bg-white/10 rounded-2xl border border-slate-200 dark:border-white/20 p-6">
                 <h3 className="text-base font-semibold text-slate-900 dark:text-white mb-4">{t("account_info")}</h3>
                 <InfoRow label="Username" value={admin.email} />
-                <InfoRow label={t("status")} value={admin.status} />
+                <InfoRow label={t("status")} value={admin.status ? admin.status.charAt(0).toUpperCase() + admin.status.slice(1) : admin.status} />
                 <InfoRow label={t("created_at")} value={formatTs(admin.createdAt)} />
                 <InfoRow label={t("last_login")} value={admin.last_login ? String(admin.last_login).slice(0, 10) : "—"} />
                 {admin.isLocked && (
@@ -569,19 +605,21 @@ const AdminDetail = () => {
               </div>
               <div className="bg-white dark:bg-white/10 rounded-2xl border border-slate-200 dark:border-white/20 p-6">
                 <h3 className="text-base font-semibold text-slate-900 dark:text-white mb-4">{t("credentials")}</h3>
+                {/* Only what the system really tracks: there is no email
+                    verification and no password-change date, so neither is shown. */}
                 <div className="space-y-3">
                   <div className="flex items-center gap-3 p-3 bg-slate-50 dark:bg-white/5 rounded-xl">
-                    <FiCheckCircle className="text-emerald-500 shrink-0" size={18} />
-                    <div>
-                      <p className="text-sm font-medium text-slate-900 dark:text-white">Email Verified</p>
-                      <p className="text-xs text-slate-400">{admin.email}</p>
+                    <FiUser className="text-teal-500 shrink-0" size={18} />
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-slate-900 dark:text-white">{t("login_email", { defaultValue: "Login email" })}</p>
+                      <p className="text-xs text-slate-400 break-all">{admin.email}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-3 p-3 bg-slate-50 dark:bg-white/5 rounded-xl">
-                    <FiClock className="text-amber-500 shrink-0" size={18} />
+                    <FiLock className="text-slate-400 shrink-0" size={18} />
                     <div>
-                      <p className="text-sm font-medium text-slate-900 dark:text-white">Password</p>
-                      <p className="text-xs text-slate-400">Last updated: {admin.updatedAt ? String(admin.updatedAt).slice(0, 10) : "—"}</p>
+                      <p className="text-sm font-medium text-slate-900 dark:text-white">{t("password", { defaultValue: "Password" })}</p>
+                      <p className="text-xs text-slate-400">{t("password_hidden_hint", { defaultValue: "Hidden for security. Set a new one from Edit Admin." })}</p>
                     </div>
                   </div>
                 </div>

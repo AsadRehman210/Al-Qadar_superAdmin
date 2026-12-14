@@ -14,7 +14,7 @@ import Table from "components/Table";
 import { rows } from "global/constant";
 import { activateAdminErp, deactivateAdminErp } from "store/slices/adminSlice";
 
-const AdminsTable = ({ data, loading, page = 1, setPage, selRows, setSelRows, totalPages }) => {
+const AdminsTable = ({ data, loading, page = 1, setPage, selRows, setSelRows, totalPages, onStatusChanged }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -40,6 +40,7 @@ const AdminsTable = ({ data, loading, page = 1, setPage, selRows, setSelRows, to
         await dispatch(activateAdminErp(target.id)).unwrap();
         toast.success(t("admin:activate_success", { defaultValue: "Admin activated." }));
       }
+      onStatusChanged?.();
     } catch (err) {
       toast.error(err || t("admin:save_failed", { defaultValue: "Something went wrong." }));
     }
@@ -50,7 +51,7 @@ const AdminsTable = ({ data, loading, page = 1, setPage, selRows, setSelRows, to
   return (
     <>
       <Table className="overflow-hidden">
-        <div className="min-w-[1000px]">
+        <div className="min-w-[900px]">
         <table className="w-full border-collapse text-sm mb-0">
           <thead>
             <tr className="bg-[var(--color-teal-500)] border-none">
@@ -71,7 +72,7 @@ const AdminsTable = ({ data, loading, page = 1, setPage, selRows, setSelRows, to
                     <div className="font-medium text-slate-900 dark:text-white">{row.name}</div>
                     <div className="text-xs text-slate-400">{row.email}</div>
                   </td>
-                  <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/70">{row.companyName || "—"}</td>
+                  <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/70">{row.companyName || "â€”"}</td>
                   <td className="px-4 py-4 align-middle text-center">
                     <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-teal-100 text-teal-700 dark:bg-teal-500/20 dark:text-teal-300 text-xs font-bold">
                       {row.merchantCount ?? 0}

@@ -30,7 +30,7 @@ export default function Checkboxes({
         onClick={() => {
           onChange && onChange(!enabled);
         }}
-        className={`${bgChecked || "data-[checked]:bg-blue"} ${
+        className={`${bgChecked || "data-[checked]:bg-teal-500 data-[checked]:border-teal-500"} ${
           className || ""
         } group rounded-lg p-1 border border-[#E2E8F0] ring-inset flex justify-center items-center size-5`}
       >

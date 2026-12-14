@@ -14,7 +14,7 @@ import Table from "components/Table";
 import { rows } from "global/constant";
 import { activateMerchantErp, deactivateMerchantErp } from "store/slices/merchantSlice";
 
-const MerchantsTable = ({ data, loading, page = 1, setPage, selRows, setSelRows, totalPages }) => {
+const MerchantsTable = ({ data, loading, page = 1, setPage, selRows, setSelRows, totalPages, onStatusChanged }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -39,6 +39,7 @@ const MerchantsTable = ({ data, loading, page = 1, setPage, selRows, setSelRows,
         await dispatch(activateMerchantErp(target.id)).unwrap();
         toast.success(t("merchant:activate_success", { defaultValue: "Merchant activated." }));
       }
+      onStatusChanged?.();
     } catch (err) {
       toast.error(err || t("merchant:save_failed", { defaultValue: "Something went wrong." }));
     }
@@ -49,7 +50,7 @@ const MerchantsTable = ({ data, loading, page = 1, setPage, selRows, setSelRows,
   return (
     <>
       <Table className="overflow-hidden">
-        <div className="min-w-[1000px]">
+        <div className="min-w-[900px]">
         <table className="w-full border-collapse text-sm mb-0">
           <thead>
             <tr className="bg-[var(--color-teal-500)] border-none">
@@ -72,7 +73,7 @@ const MerchantsTable = ({ data, loading, page = 1, setPage, selRows, setSelRows,
                   </td>
                   <td className="px-4 py-4 align-middle">
                     <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-white/70">
-                      {row.businessCategory || "—"}
+                      {row.businessCategory || "â€”"}
                     </span>
                   </td>
                   <td className="px-4 py-4 align-middle text-slate-600 dark:text-white/70 text-xs">

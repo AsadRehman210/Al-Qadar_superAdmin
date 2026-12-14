@@ -32,14 +32,25 @@ const AdminManagement = () => {
   const loading = useSelector(showAdminsListLoading);
   const summary = useSelector(showAdminsSummary);
 
-  useEffect(() => {
+  const loadList = () =>
     dispatch(fetchAdmins({
       page,
       limit: selRows.id,
       search: search || undefined,
       status: filterStatus?.id && filterStatus.id !== "all" ? filterStatus.id : undefined,
     }));
+
+  useEffect(() => {
+    loadList();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dispatch, page, selRows, search, filterStatus]);
+
+  // After activate/deactivate: the row may no longer match the status filter
+  // and the Active Admins count has changed, so reload both.
+  const handleStatusChanged = () => {
+    loadList();
+    dispatch(fetchAdminsSummary());
+  };
 
   useEffect(() => {
     dispatch(fetchAdminsSummary());
@@ -74,13 +85,14 @@ const AdminManagement = () => {
 
         <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-6">
           {[
-            { label: t("admin:total_admins"), val: summary.totalAdmins, color: "teal" },
-            { label: t("admin:active_admins", { defaultValue: "Active Admins" }), val: summary.activeAdmins, color: "emerald" },
-            { label: t("admin:total_merchants"), val: summary.totalMerchants, color: "blue" },
-          ].map(({ label, val, color }) => (
+            // Full class names so Tailwind generates them (no `text-${color}-700`).
+            { label: t("admin:total_admins"), val: summary.totalAdmins, cls: "text-teal-700 dark:text-teal-300" },
+            { label: t("admin:active_admins", { defaultValue: "Active Admins" }), val: summary.activeAdmins, cls: "text-emerald-700 dark:text-emerald-300" },
+            { label: t("admin:total_merchants"), val: summary.totalMerchants, cls: "text-blue-700 dark:text-blue-300" },
+          ].map(({ label, val, cls }) => (
             <div key={label} className="rounded-2xl border border-slate-200 dark:border-white/20 bg-white dark:bg-white/10 p-4">
               <p className="text-xs text-slate-500 dark:text-white/60 mb-1">{label}</p>
-              <p className={`text-xl font-bold tabular-nums text-${color}-700 dark:text-${color}-300`}>{fmt(val)}</p>
+              <p className={`text-xl font-bold tabular-nums ${cls}`}>{fmt(val)}</p>
             </div>
           ))}
         </div>
@@ -103,6 +115,7 @@ const AdminManagement = () => {
             selRows={selRows}
             setSelRows={handleRowsChange}
             totalPages={totalPages}
+            onStatusChanged={handleStatusChanged}
           />
         </div>
       </div>

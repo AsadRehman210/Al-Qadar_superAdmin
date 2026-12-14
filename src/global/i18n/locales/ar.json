@@ -69,7 +69,6 @@
   "role_name": "اسم الدور",
   "permissions": "الصلاحيات",
   "select_all": "تحديد الكل",
-
   "save": "حفظ",
   "update": "تحديث",
   "cancel": "إلغاء",
@@ -88,7 +87,6 @@
   "phone_number_required": "رقم التليفون",
   "yes": "نعم",
   "no": "لا",
-
   "email": "البريد الإلكتروني",
   "password": "كلمة المرور",
   "confirm_password": "تأكيد كلمة المرور",
@@ -98,19 +96,23 @@
   "password_security_hint": "استخدم 8 أحرف على الأقل مع مزيج من الحروف والأرقام.",
   "password_validation_msg": "8+ أحرف على الأقل، حرف كبير، حرف صغير، رقم وحرف خاص.",
   "forgot_password?": "نسيت كلمة المرور؟",
-
   "logout": "تسجيل الخروج",
   "logout_confirmation": "هل أنت متأكد أنك تريد تسجيل الخروج؟",
-
   "no_record_found": "لا توجد سجلات",
   "not_found": "غير موجود",
   "error": "حدث خطأ ما",
   "oops_wrong": "عذراً! حدث خطأ ما.",
   "go_back": "رجوع",
   "404_not_found": "404 — الصفحة غير موجودة",
-
   "amount": "المبلغ",
   "per_page": "لكل صفحة",
   "active": "نشط",
-  "inactive": "غير نشط"
+  "inactive": "غير نشط",
+  "role": "الدور",
+  "status": "الحالة",
+  "search": "بحث",
+  "added_successfully": "تمت الإضافة بنجاح",
+  "updated_successfully": "تم التحديث بنجاح",
+  "deleted_successfully": "تم الحذف بنجاح",
+  "something_went_wrong": "حدث خطأ ما"
 }

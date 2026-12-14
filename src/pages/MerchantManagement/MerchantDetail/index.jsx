@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+﻿import { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate, useParams, Link } from "react-router";
 import { useTranslation } from "react-i18next";
@@ -6,11 +6,12 @@ import { TabGroup, TabList, Tab, TabPanels, TabPanel } from "@headlessui/react";
 import {
   FiArrowLeft, FiArrowRight, FiEdit2, FiPower,
   FiUser, FiCreditCard, FiSettings,
-  FiAlertCircle, FiClock, FiCheckCircle, FiPlus, FiX,
+  FiAlertCircle, FiPlus, FiX,
   FiLink, FiExternalLink, FiLock, FiUnlock,
 } from "react-icons/fi";
 import { toast } from "react-toastify";
 import Button from "components/Button";
+import ActionPopup from "components/ActionPopup";
 import FormInput from "components/FormInput";
 import SelectDropdown from "components/SelectDropdown";
 import { billingPaymentMethodOptions } from "global/constant";
@@ -103,11 +104,17 @@ const addMonths = (dateStr, months) => {
   return d.toISOString().split("T")[0];
 };
 
+// A payment extends access: the new period starts from the current expiry when
+// that is still in the future, not from the payment date — otherwise paying
+// early would silently cut the access already paid for.
+const extendFrom = (paymentDate, currentExpiry) => (currentExpiry && currentExpiry > paymentDate ? currentExpiry : paymentDate);
+
 const RecordPaymentForm = ({ merchant, onClose }) => {
   const { t } = useTranslation("merchant");
   const dispatch = useDispatch();
+  const currentExpiry = merchant.portalExpiryDate ? String(merchant.portalExpiryDate).slice(0, 10) : "";
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
-  const [expiryDate, setExpiryDate] = useState(() => addMonths(new Date().toISOString().split("T")[0], 1));
+  const [expiryDate, setExpiryDate] = useState(() => addMonths(extendFrom(new Date().toISOString().split("T")[0], currentExpiry), 1));
   const [expiryTouched, setExpiryTouched] = useState(false);
   const [amount, setAmount] = useState(0);
   const [selMethod, setSelMethod] = useState(billingPaymentMethodOptions[0]);
@@ -117,8 +124,10 @@ const RecordPaymentForm = ({ merchant, onClose }) => {
 
   const handleDateChange = (v) => {
     setDate(v);
-    if (!expiryTouched) setExpiryDate(addMonths(v, 1));
+    if (!expiryTouched) setExpiryDate(addMonths(extendFrom(v, currentExpiry), 1));
   };
+
+  const shortensAccess = Boolean(currentExpiry && expiryDate && expiryDate < currentExpiry);
 
   const handleExpiryChange = (v) => {
     setExpiryDate(v);
@@ -131,6 +140,22 @@ const RecordPaymentForm = ({ merchant, onClose }) => {
     e.preventDefault();
     if (expiryDate && date && expiryDate < date) {
       toast.error(t("expiry_after_payment", { defaultValue: "Expiry date must be on or after the payment date." }));
+      return;
+    }
+    if (!(Number(amount) > 0)) {
+      toast.error(t("amount_positive", { defaultValue: "Amount must be greater than 0." }));
+      return;
+    }
+    if (
+      shortensAccess &&
+      !window.confirm(
+        t("confirm_shorten_expiry", {
+          defaultValue: "This sets the portal expiry to {{next}}, earlier than the current {{current}}. The merchant will lose the access already paid for. Continue?",
+          next: expiryDate,
+          current: currentExpiry,
+        })
+      )
+    ) {
       return;
     }
     setSubmitting(true);
@@ -176,6 +201,15 @@ const RecordPaymentForm = ({ merchant, onClose }) => {
           value={expiryDate}
           onValueChange={handleExpiryChange}
           inputClass="!h-10 !rounded-lg"
+          helperText={
+            shortensAccess ? (
+              <span className="text-amber-600 dark:text-amber-300 font-medium">
+                {t("expiry_earlier_warning", { defaultValue: "Earlier than the current expiry ({{current}}) — this cuts access.", current: currentExpiry })}
+              </span>
+            ) : currentExpiry ? (
+              t("expiry_current_hint", { defaultValue: "Current expiry: {{current}}", current: currentExpiry })
+            ) : undefined
+          }
         />
         <FormInput
           label={`${t("amount")} (${merchant.currency || "SAR"})`}
@@ -254,7 +288,11 @@ const MerchantDetail = () => {
     if (merchant?.id === id) dispatch(fetchMerchantPaymentHistory(id));
   }, [dispatch, id, merchant?.id]);
 
+  // Deactivating locks the merchant out of their portal, so ask first (same
+  // confirm the Merchants list uses) instead of acting on a single click.
+  const togglePopup = useRef();
   const handleToggleStatus = async () => {
+    togglePopup.current?.closeModal();
     setToggling(true);
     try {
       if (merchant.status === "active") {
@@ -345,7 +383,7 @@ const MerchantDetail = () => {
             type="button"
             title={merchant.status === "active" ? t("deactivate") : t("activate")}
             icon={FiPower}
-            onClick={handleToggleStatus}
+            onClick={() => togglePopup.current?.openModal(merchant)}
             loading={toggling}
             disabled={toggling}
             className={`!rounded-md !border ${merchant.status === "active" ? "!bg-white dark:!bg-white/10 !text-red-600 dark:!text-red-400 !border-red-200 dark:!border-red-500/30" : "!bg-white dark:!bg-white/10 !text-emerald-600 dark:!text-emerald-400 !border-emerald-200 dark:!border-emerald-500/30"}`}
@@ -468,7 +506,7 @@ const MerchantDetail = () => {
               {payments.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-12 gap-2 text-slate-400">
                   <FiCreditCard size={32} />
-                  <p className="text-sm">No payments recorded yet</p>
+                  <p className="text-sm">{t("no_payments", { defaultValue: "No payments recorded yet" })}</p>
                 </div>
               ) : (
                 <div className="overflow-x-auto">
@@ -507,7 +545,7 @@ const MerchantDetail = () => {
               <div className="bg-white dark:bg-white/10 rounded-2xl border border-slate-200 dark:border-white/20 p-6">
                 <h3 className="text-base font-semibold text-slate-900 dark:text-white mb-4">{t("account_info")}</h3>
                 <InfoRow label="Username" value={merchant.email} />
-                <InfoRow label={t("status")} value={merchant.status} />
+                <InfoRow label={t("status")} value={merchant.status ? merchant.status.charAt(0).toUpperCase() + merchant.status.slice(1) : merchant.status} />
                 <InfoRow label={t("created_at")} value={formatTs(merchant.createdAt)} />
                 <InfoRow label={t("last_login")} value={merchant.last_login ? String(merchant.last_login).slice(0, 10) : "—"} />
                 <p className="text-xs text-slate-400 mt-4 p-3 bg-slate-50 dark:bg-white/5 rounded-lg">{t("username_hint")}</p>
@@ -554,17 +592,19 @@ const MerchantDetail = () => {
                 <h3 className="text-base font-semibold text-slate-900 dark:text-white mb-4">{t("credentials", { ns: "admin" })}</h3>
                 <div className="space-y-3">
                   <div className="flex items-center gap-3 p-3 bg-slate-50 dark:bg-white/5 rounded-xl">
-                    <FiCheckCircle className="text-emerald-500 shrink-0" size={18} />
-                    <div>
-                      <p className="text-sm font-medium text-slate-900 dark:text-white">Email</p>
-                      <p className="text-xs text-slate-400">{merchant.email}</p>
+                    <FiUser className="text-teal-500 shrink-0" size={18} />
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-slate-900 dark:text-white">{t("login_email", { ns: "admin", defaultValue: "Login email" })}</p>
+                      <p className="text-xs text-slate-400 break-all">{merchant.email}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-3 p-3 bg-slate-50 dark:bg-white/5 rounded-xl">
-                    <FiClock className="text-amber-500 shrink-0" size={18} />
+                    {/* No password-change date is tracked (updatedAt changes on every
+                        login), so don't show one. */}
+                    <FiLock className="text-slate-400 shrink-0" size={18} />
                     <div>
-                      <p className="text-sm font-medium text-slate-900 dark:text-white">Password</p>
-                      <p className="text-xs text-slate-400">Last updated: {merchant.updatedAt ? String(merchant.updatedAt).slice(0, 10) : "—"}</p>
+                      <p className="text-sm font-medium text-slate-900 dark:text-white">{t("password", { ns: "admin", defaultValue: "Password" })}</p>
+                      <p className="text-xs text-slate-400">{t("password_hidden_hint_merchant", { ns: "admin", defaultValue: "Hidden for security. Set a new one from Edit Merchant." })}</p>
                     </div>
                   </div>
                 </div>
@@ -581,6 +621,19 @@ const MerchantDetail = () => {
           </TabPanel>
         </TabPanels>
       </TabGroup>
+
+      <ActionPopup
+        ref={togglePopup}
+        title={merchant.status === "active" ? t("deactivate_merchant", { defaultValue: "Deactivate Merchant" }) : t("activate_merchant", { defaultValue: "Activate Merchant" })}
+        description={
+          merchant.status === "active"
+            ? t("confirm_deactivate", { defaultValue: "This merchant will lose access to their portal. Continue?" })
+            : t("confirm_activate", { defaultValue: "This merchant will regain access to their portal. Continue?" })
+        }
+        confirm={t("yes", { ns: "translation" })}
+        cancel={t("cancel", { ns: "translation" })}
+        onClick={handleToggleStatus}
+      />
     </div>
   );
 };

@@ -38,10 +38,11 @@ const MerchantManagement = () => {
 
   const adminOpts = [
     { id: "", title: "All Admins" },
+    { id: "none", title: "Superadmin (direct)" },
     ...admins.map((a) => ({ id: a.id, title: a.name })),
   ];
 
-  useEffect(() => {
+  const loadList = () =>
     dispatch(fetchMerchants({
       page,
       limit: selRows.id,
@@ -49,7 +50,18 @@ const MerchantManagement = () => {
       status: filterStatus?.id && filterStatus.id !== "all" ? filterStatus.id : undefined,
       adminId: filterAdmin?.id || undefined,
     }));
+
+  useEffect(() => {
+    loadList();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dispatch, page, selRows, search, filterStatus, filterAdmin]);
+
+  // After activate/deactivate: the row may no longer match the status filter
+  // and the Active Merchants count has changed, so reload both.
+  const handleStatusChanged = () => {
+    loadList();
+    dispatch(fetchMerchantsSummary({}));
+  };
 
   useEffect(() => {
     dispatch(fetchMerchantsSummary({}));
@@ -86,12 +98,13 @@ const MerchantManagement = () => {
 
         <div className="grid grid-cols-2 gap-4 mb-6">
           {[
-            { label: t("merchant:total_merchants"), val: fmt(summary.totalMerchants), color: "teal" },
-            { label: t("merchant:active_merchants"), val: fmt(summary.activeMerchants), color: "emerald" },
-          ].map(({ label, val, color }) => (
+            // Full class names so Tailwind generates them (not built from a color var).
+            { label: t("merchant:total_merchants"), val: fmt(summary.totalMerchants), cls: "text-teal-700 dark:text-teal-300" },
+            { label: t("merchant:active_merchants"), val: fmt(summary.activeMerchants), cls: "text-emerald-700 dark:text-emerald-300" },
+          ].map(({ label, val, cls }) => (
             <div key={label} className="rounded-2xl border border-slate-200 dark:border-white/20 bg-white dark:bg-white/10 p-4">
               <p className="text-xs text-slate-500 dark:text-white/60 mb-1">{label}</p>
-              <p className={`text-xl font-bold tabular-nums text-${color}-700 dark:text-${color}-300`}>{val}</p>
+              <p className={`text-xl font-bold tabular-nums ${cls}`}>{val}</p>
             </div>
           ))}
         </div>
@@ -117,6 +130,7 @@ const MerchantManagement = () => {
             selRows={selRows}
             setSelRows={handleRowsChange}
             totalPages={totalPages}
+            onStatusChanged={handleStatusChanged}
           />
         </div>
       </div>

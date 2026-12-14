@@ -100,5 +100,8 @@
   "opening_imported_on": "تم الاستيراد في {{date}}",
   "logo": "الشعار",
   "logo_hint": "PNG أو JPG أو JPEG. الحد الأقصى {{size}} ميجابايت.",
-  "logo_too_large": "يجب ألا يتجاوز الشعار {{size}} ميجابايت."
+  "logo_too_large": "يجب ألا يتجاوز الشعار {{size}} ميجابايت.",
+  "portal_expiry_required": "اختر تاريخ انتهاء البوابة",
+  "portal_expiry_past": "لا يمكن أن يكون تاريخ انتهاء البوابة في الماضي",
+  "select_currency": "اختر العملة"
 }

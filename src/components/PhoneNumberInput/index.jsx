@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { useSelector } from "react-redux";
+import { showUserData } from "store/slices/uniqueSlice";
 import Error from "images/icons/error.png";
 import PhoneInput from "react-phone-input-2";
 import "react-phone-input-2/lib/style.css";
@@ -21,19 +23,37 @@ export default function PhoneNumberInput({
   inputClass,
   trigger,
   isReset,
+  // Controlled mode (no react-hook-form): `value` in, `onChange(phone)` out,
+  // `error` shown under the field. Used when `register` is not passed.
+  value,
+  onChange,
+  error,
 }) {
   const [code, setCode] = useState("");
+  // Default country = this tenant's country (session tenant.countryCode, set
+  // from Settings > Company), unless the caller passes one. Saudi Arabia
+  // when the tenant has no country yet.
+  const tenantCountry = useSelector(showUserData)?.tenant?.countryCode;
+  const defaultCountry = (country || tenantCountry || "sa").toLowerCase();
+  const controlled = !register;
+  const emit = (v) => {
+    if (setValue && name) setValue(name, v, { shouldValidate: true });
+    if (trigger && name) trigger(name);
+    onChange?.(v);
+  };
+  const initialPhone = controlled ? value : defPhone;
 
   // Add this effect to sync with defPhone changes
   useEffect(() => {
-    if (defPhone) {
-      const formattedPhone = defPhone.startsWith("+")
-        ? defPhone
-        : `+${defPhone}`;
-      setCode(formattedPhone);
-      setValue(name, formattedPhone, { shouldValidate: true });
+    if (initialPhone) {
+      const formattedPhone = initialPhone.startsWith("+")
+        ? initialPhone
+        : `+${initialPhone}`;
+      setCode((cur) => (cur === formattedPhone ? cur : formattedPhone));
+      if (!controlled && setValue) setValue(name, formattedPhone, { shouldValidate: true });
     }
-  }, [defPhone, name, setValue, isReset]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialPhone, name, setValue, isReset]);
 
   useEffect(() => {
     if (isReset) {
@@ -44,8 +64,7 @@ export default function PhoneNumberInput({
   const changePhone = (phone) => {
     if (!phone) {
       setCode("");
-      setValue(name, "", { shouldValidate: true });
-      trigger(name);
+      emit("");
       return;
     }
 
@@ -54,13 +73,11 @@ export default function PhoneNumberInput({
 
     if (parsedNumber?.isValid()) {
       setCode(formattedPhone);
-      setValue(name, formattedPhone, { shouldValidate: true });
+      emit(formattedPhone);
     } else {
-      setValue(name, "", { shouldValidate: true });
+      emit("");
       setCode(formattedPhone);
     }
-
-    trigger(name); // Always trigger after setting value
   };
 
   const getErrorMessage = () => {
@@ -74,7 +91,7 @@ export default function PhoneNumberInput({
     return error?.message;
   };
 
-  const errorMessage = getErrorMessage();
+  const errorMessage = error || getErrorMessage();
 
   return (
     <div>
@@ -89,6 +106,7 @@ export default function PhoneNumberInput({
       )}
 
       {/* Hidden input for RHF control */}
+      {register && (
       <input
         type="hidden"
         {...register(name, {
@@ -96,6 +114,7 @@ export default function PhoneNumberInput({
         })}
         value={code || ""}
       />
+      )}
 
       <div
         dir="ltr"
@@ -105,7 +124,7 @@ export default function PhoneNumberInput({
       >
         <div className="grow">
           <PhoneInput
-            country={country || "pk"}
+            country={defaultCountry}
             value={code}
             onChange={changePhone}
             inputProps={{
