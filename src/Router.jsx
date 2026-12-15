@@ -8,7 +8,7 @@ import { Suspense, lazy, useEffect, useRef } from "react";
 import { Routes, Route, Navigate, Outlet, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { setupErpInterceptors } from "api/erpClient";
-import { showToken } from "store/slices/uniqueSlice";
+import { showToken, showSessionReady } from "store/slices/uniqueSlice";
 import { refreshSession } from "store/slices/authSlice";
 import ToastWrapper from "./components/ToastWrapper";
 
@@ -33,7 +33,11 @@ const MerchantDetail = lazy(() => import("pages/MerchantManagement/MerchantDetai
 // in otherwise, since the pages would just fail their API calls silently.
 const RequireAuth = () => {
   const token = useSelector(showToken);
-  return token ? <Outlet /> : <Navigate to="/" replace />;
+  const sessionReady = useSelector(showSessionReady);
+  if (!token) return <Navigate to="/" replace />;
+  // Profile and permissions are not stored in the browser: wait for them
+  // (login or /auth/me) before drawing any signed-in page.
+  return sessionReady ? <Outlet /> : <LoaderContainer />;
 };
 
 function Router() {

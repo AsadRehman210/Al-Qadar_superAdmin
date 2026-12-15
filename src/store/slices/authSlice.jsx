@@ -1,7 +1,7 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import { erpUrls } from "global/config";
 import { erpGet, erpPost } from "api/erpClient";
-import { addToken, addUserData, clearUserData, addUserRoles } from "./uniqueSlice";
+import { addToken, addUserData, clearUserData, addUserRoles, markSessionChecked } from "./uniqueSlice";
 
 // Real ERP login (D:/start/backend). `portal: "super_admin"` rejects
 // credentials for any other role (backend's MSG_PORTAL_MISMATCH), so an
@@ -29,11 +29,9 @@ export const refreshSession = createAsyncThunk(
   "auth/refreshSession",
   async (_arg, { dispatch, rejectWithValue }) => {
     const response = await erpGet(erpUrls.me);
-    if (!response?.success) {
-      return rejectWithValue(response?.message || "Session refresh failed");
-    }
-    const account = response.result?.account;
+    const account = response?.success ? response.result?.account : null;
     if (!account) {
+      dispatch(markSessionChecked());
       return rejectWithValue(response?.message || "Session refresh failed");
     }
     dispatch(addUserData(account));
