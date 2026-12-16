@@ -19,16 +19,26 @@ const encryptor = encryptTransform({
   },
 });
 
-const persistConfig = {
-  key: "root",
+// Nothing but the login token is kept in the browser (so a refresh doesn't
+// sign the user out). Profile, permissions and every list come from the API
+// each time — they are never read back from storage.
+const authPersistConfig = {
+  key: "auth",
   storage,
-  whitelist: ["unique"],
+  whitelist: ["token"],
   transforms: [encryptor],
 };
 
+// Older versions saved the whole 'unique' slice under "persist:root". Drop it.
+try {
+  localStorage.removeItem("persist:root");
+} catch {
+  // storage unavailable — nothing to clean up
+}
+
 const rootReducer = combineReducers({
   auth: authSlice,
-  unique: uniqueSlice,
+  unique: persistReducer(authPersistConfig, uniqueSlice),
   header: headerSlice,
   admin: adminSlice,
   merchant: merchantSlice,
@@ -36,10 +46,8 @@ const rootReducer = combineReducers({
   erpUser: erpUserSlice,
 });
 
-const persistedReducer = persistReducer(persistConfig, rootReducer);
-
 const store = configureStore({
-  reducer: persistedReducer,
+  reducer: rootReducer,
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware({
       serializableCheck: false,
