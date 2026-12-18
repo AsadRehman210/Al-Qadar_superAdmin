@@ -15,6 +15,7 @@ import ActionPopup from "components/ActionPopup";
 import FormInput from "components/FormInput";
 import SelectDropdown from "components/SelectDropdown";
 import { billingPaymentMethodOptions } from "global/constant";
+import { tenantCurrency } from "global/currency";
 import ApiSelectDropdown from "components/ApiSelectDropdown";
 import { loadBankAccounts } from "global/dropdownLoaders";
 import { formatImageUrl } from "global/helper";
@@ -217,7 +218,7 @@ const RecordPaymentForm = ({ merchant, onClose }) => {
           }
         />
         <FormInput
-          label={`${t("amount")} (${merchant.currency || "SAR"})`}
+          label={`${t("amount")} (${tenantCurrency()})`}
           labelClass="!text-xs font-medium text-slate-600 dark:text-white/60"
           type="number"
           decimal
@@ -425,7 +426,7 @@ const MerchantDetail = () => {
           {/* ── TAB 1: Overview ── */}
           <TabPanel>
             <div className="grid grid-cols-2 md:grid-cols-2 gap-4 mb-6">
-              <SummaryCard label={t("total_paid")} value={`${totalPaid.toLocaleString()} ${merchant.currency || "SAR"}`} color="teal" />
+              <SummaryCard label={t("total_paid")} value={`${totalPaid.toLocaleString()} ${payments[0]?.currency || merchant.currency || "SAR"}`} color="teal" />
               <SummaryCard label={t("payment_expiry")} value={merchant.portalExpiryDate ? String(merchant.portalExpiryDate).slice(0, 10) : "—"} color="blue" />
             </div>
 
@@ -495,7 +496,7 @@ const MerchantDetail = () => {
           {/* ── TAB 2: Payments ── */}
           <TabPanel>
             <div className="grid grid-cols-2 md:grid-cols-2 gap-4 mb-6">
-              <SummaryCard label={t("total_paid")} value={`${totalPaid.toLocaleString()} ${merchant.currency || "SAR"}`} color="teal" />
+              <SummaryCard label={t("total_paid")} value={`${totalPaid.toLocaleString()} ${payments[0]?.currency || merchant.currency || "SAR"}`} color="teal" />
               <SummaryCard label={t("payment_expiry")} value={merchant.portalExpiryDate ? String(merchant.portalExpiryDate).slice(0, 10) : "—"} color="blue" />
             </div>
 
@@ -540,7 +541,7 @@ const MerchantDetail = () => {
                         <tr key={p.id} className="border-b border-slate-50 dark:border-white/5 hover:bg-slate-50 dark:hover:bg-white/5">
                           <td className="px-6 py-3 text-slate-600 dark:text-white/70">{p.periodStart ? String(p.periodStart).slice(0, 10) : "—"}</td>
                           <td className="px-4 py-3 text-slate-600 dark:text-white/70">{p.periodEnd ? String(p.periodEnd).slice(0, 10) : "—"}</td>
-                          <td className="px-4 py-3 font-semibold text-slate-900 dark:text-white">{p.amount?.toLocaleString()} {merchant.currency || "SAR"}</td>
+                          <td className="px-4 py-3 font-semibold text-slate-900 dark:text-white">{p.amount?.toLocaleString()} {p.currency || merchant.currency || "SAR"}</td>
                           <td className="px-4 py-3 text-slate-600 dark:text-white/70">{p.method || "—"}</td>
                           <td className="px-4 py-3 font-mono text-xs text-slate-400">{p.reference || "—"}</td>
                           <td className="px-4 py-3 text-slate-400 text-xs">{p.notes || "—"}</td>

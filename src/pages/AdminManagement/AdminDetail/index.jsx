@@ -16,6 +16,7 @@ import { formatImageUrl } from "global/helper";
 import { erpGet } from "api/erpClient";
 import { erpUrls } from "global/config";
 import { billingPaymentMethodOptions } from "global/constant";
+import { tenantCurrency } from "global/currency";
 import ApiSelectDropdown from "components/ApiSelectDropdown";
 import { loadBankAccounts } from "global/dropdownLoaders";
 import { buildQuery, isEmptyListResponse } from "api/erpClient";
@@ -219,7 +220,7 @@ const RecordPaymentForm = ({ admin, onClose }) => {
           }
         />
         <FormInput
-          label={`${t("amount")} (${admin.currency || "SAR"})`}
+          label={`${t("amount")} (${tenantCurrency()})`}
           labelClass="!text-xs font-medium text-slate-600 dark:text-white/60"
           type="number"
           decimal
@@ -426,7 +427,7 @@ const AdminDetail = () => {
           <TabPanel>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
               <SummaryCard label={t("tab_merchants")} value={admin.merchantCount ?? merchants.length} color="blue" />
-              <SummaryCard label={t("total_paid")} value={`${totalPaid.toLocaleString()} ${admin.currency || "SAR"}`} color="teal" />
+              <SummaryCard label={t("total_paid")} value={`${totalPaid.toLocaleString()} ${payments[0]?.currency || admin.currency || "SAR"}`} color="teal" />
             </div>
             <div className="bg-white dark:bg-white/10 rounded-2xl border border-slate-200 dark:border-white/20 p-6">
               <h3 className="text-base font-semibold text-slate-900 dark:text-white mb-4">{t("basic_info")}</h3>
@@ -512,7 +513,7 @@ const AdminDetail = () => {
           {/* ── Payments ── */}
           <TabPanel>
             <div className="grid grid-cols-2 md:grid-cols-2 gap-4 mb-6">
-              <SummaryCard label={t("total_paid")} value={`${totalPaid.toLocaleString()} ${admin.currency || "SAR"}`} color="teal" />
+              <SummaryCard label={t("total_paid")} value={`${totalPaid.toLocaleString()} ${payments[0]?.currency || admin.currency || "SAR"}`} color="teal" />
               <SummaryCard label={t("portal_expiry")} value={admin.portalExpiryDate ? String(admin.portalExpiryDate).slice(0, 10) : "—"} color="blue" />
             </div>
 
@@ -557,7 +558,7 @@ const AdminDetail = () => {
                         <tr key={p.id} className="border-b border-slate-50 dark:border-white/5 hover:bg-slate-50 dark:hover:bg-white/5">
                           <td className="px-6 py-3 text-slate-600 dark:text-white/70">{p.periodStart ? String(p.periodStart).slice(0, 10) : "—"}</td>
                           <td className="px-4 py-3 text-slate-600 dark:text-white/70">{p.periodEnd ? String(p.periodEnd).slice(0, 10) : "—"}</td>
-                          <td className="px-4 py-3 font-semibold text-slate-900 dark:text-white">{p.amount?.toLocaleString()} {admin.currency || "SAR"}</td>
+                          <td className="px-4 py-3 font-semibold text-slate-900 dark:text-white">{p.amount?.toLocaleString()} {p.currency || admin.currency || "SAR"}</td>
                           <td className="px-4 py-3 text-slate-600 dark:text-white/70">{p.method || "—"}</td>
                           <td className="px-4 py-3 font-mono text-xs text-slate-400">{p.reference || "—"}</td>
                           <td className="px-4 py-3 text-slate-400 text-xs">{p.notes || "—"}</td>
