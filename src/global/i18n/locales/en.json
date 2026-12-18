@@ -130,5 +130,16 @@
   "last_name": "Last Name",
   "mobile_number": "Mobile Number",
   "name": "Name",
-  "password_does_not_match": "Password does not match"
+  "password_does_not_match": "Password does not match",
+  "please_enter_valid_email": "Please enter a valid email address.",
+  "enter_country_code": "Enter country code",
+  "enter_valid_number_or_sign": "Enter valid number or + or -",
+  "iban_must_be_characters": "IBAN for {{countryCode}} must be {{length}} characters",
+  "unsupported_country_code": "Unsupported country code",
+  "no_data_found": "No data found",
+  "this_field_is_required": "This field is required.",
+  "created_by": "Created By",
+  "updated_by": "Updated By",
+  "back_to_sign_in": "Back to Sign In",
+  "otp_sent_to": "We've sent a code to {{email}}. It expires in 1 minute."
 }

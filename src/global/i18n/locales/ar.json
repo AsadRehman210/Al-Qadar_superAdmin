@@ -126,5 +126,16 @@
   "last_name": "اسم العائلة",
   "mobile_number": "رقم الجوال",
   "name": "اسم",
-  "password_does_not_match": "كلمة المرور غير متطابقة"
+  "password_does_not_match": "كلمة المرور غير متطابقة",
+  "please_enter_valid_email": "يرجى إدخال عنوان بريد إلكتروني صالح.",
+  "enter_country_code": "أدخل رمز البلد",
+  "enter_valid_number_or_sign": "أدخل رقمًا صالحًا أو + أو -",
+  "iban_must_be_characters": "يجب أن يكون الآيبان لـ {{countryCode}} {{length}} حرفًا",
+  "unsupported_country_code": "رمز البلد غير مدعوم",
+  "no_data_found": "لا توجد بيانات",
+  "this_field_is_required": "هذا الحقل مطلوب.",
+  "created_by": "أنشئ بواسطة",
+  "updated_by": "عُدّل بواسطة",
+  "back_to_sign_in": "العودة إلى تسجيل الدخول",
+  "otp_sent_to": "أرسلنا رمزاً إلى {{email}}. تنتهي صلاحيته خلال دقيقة واحدة."
 }
