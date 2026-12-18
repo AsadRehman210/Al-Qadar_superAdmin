@@ -313,7 +313,9 @@ export default function FormInput({
   const registered = isControlled
     ? { onBlur: () => {} }
     : register(name, {
-    required,
+    required: required
+      ? (typeof required === "string" ? required : t("this_field_is_required"))
+      : false,
     validate: (value) => {
       if (name === "password" && getValues && getValues(name) !== "********" && !skipPasswordStrength) {
         if (!value) return true;
