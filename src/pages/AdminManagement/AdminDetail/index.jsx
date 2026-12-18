@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+﻿import { useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate, useParams, Link } from "react-router";
 import { useTranslation } from "react-i18next";
@@ -16,6 +16,8 @@ import { formatImageUrl } from "global/helper";
 import { erpGet } from "api/erpClient";
 import { erpUrls } from "global/config";
 import { billingPaymentMethodOptions } from "global/constant";
+import ApiSelectDropdown from "components/ApiSelectDropdown";
+import { loadBankAccounts } from "global/dropdownLoaders";
 import { buildQuery, isEmptyListResponse } from "api/erpClient";
 import {
   fetchAdminById,
@@ -120,6 +122,9 @@ const RecordPaymentForm = ({ admin, onClose }) => {
   const [expiryTouched, setExpiryTouched] = useState(false);
   const [amount, setAmount] = useState(0);
   const [selMethod, setSelMethod] = useState(billingPaymentMethodOptions[0]);
+  // Platform Bank/Cash account that receives the money (empty = chosen from the method).
+  const [selDeposit, setSelDeposit] = useState(null);
+  const depositLoader = useMemo(() => loadBankAccounts({ status: "Active" }), []);
   const [ref, setRef] = useState("");
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -164,7 +169,7 @@ const RecordPaymentForm = ({ admin, onClose }) => {
     try {
       await dispatch(recordAdminPayment({
         id: admin.id,
-        data: { amount: Number(amount), method: selMethod?.id, reference: ref, notes, date, expiryDate },
+        data: { amount: Number(amount), method: selMethod?.id, depositAccountId: selDeposit?.id || undefined, reference: ref, notes, date, expiryDate },
       })).unwrap();
       dispatch(fetchAdminPaymentHistory(admin.id));
       dispatch(fetchAdminById(admin.id));
@@ -234,6 +239,15 @@ const RecordPaymentForm = ({ admin, onClose }) => {
           selected={selMethod}
           setSelected={setSelMethod}
           hideClear
+          classes="!h-[40px] !rounded-lg"
+        />
+        <ApiSelectDropdown
+          label={t("deposit_to", { defaultValue: "Deposit to (optional)" })}
+          labelClass="!text-xs font-medium text-slate-600 dark:text-white/60"
+          loadOptions={depositLoader}
+          selected={selDeposit || {}}
+          setSelected={(v) => setSelDeposit(v?.id ? v : null)}
+          placeholder={t("deposit_auto", { defaultValue: "Auto — Cash for cash, otherwise Bank" })}
           classes="!h-[40px] !rounded-lg"
         />
         <FormInput
