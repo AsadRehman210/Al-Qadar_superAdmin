@@ -125,5 +125,10 @@
   "sidebar_finance_expenses_module": "Expense management",
   "sidebar_finance_recoverable_tax": "Recoverable Tax",
   "sidebar_finance_collected_tax": "Collected Tax",
-  "sidebar_finance_tax_payment": "Tax Payment"
+  "sidebar_finance_tax_payment": "Tax Payment",
+  "first_name": "First Name",
+  "last_name": "Last Name",
+  "mobile_number": "Mobile Number",
+  "name": "Name",
+  "password_does_not_match": "Password does not match"
 }

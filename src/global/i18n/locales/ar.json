@@ -121,5 +121,10 @@
   "sidebar_finance_expenses_module": "إدارة المصروفات",
   "sidebar_finance_recoverable_tax": "الضريبة القابلة للاسترداد",
   "sidebar_finance_collected_tax": "الضريبة المحصلة",
-  "sidebar_finance_tax_payment": "دفع الضريبة"
+  "sidebar_finance_tax_payment": "دفع الضريبة",
+  "first_name": "الاسم الأول",
+  "last_name": "اسم العائلة",
+  "mobile_number": "رقم الجوال",
+  "name": "اسم",
+  "password_does_not_match": "كلمة المرور غير متطابقة"
 }
