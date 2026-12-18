@@ -2,6 +2,7 @@ import { store } from "store";
 import { clearLoginData } from "store/slices/uniqueSlice";
 import { LEGACY_WILDCARD_PERMISSIONS, hrefViewPermission } from "global/alqadarRoles";
 import i18n from "i18next";
+import moment from "moment";
 
 // Permission check. The Super Admin Account owner (is_default_user /
 // is_super_admin) always passes. A sub-user is gated by the permission keys
@@ -95,3 +96,45 @@ export const formatCnic = (value) => {
   if (cleaned.length <= 12) return cleaned.slice(0, 5) + "-" + cleaned.slice(5);
   return cleaned.slice(0, 5) + "-" + cleaned.slice(5, 12) + "-" + cleaned.slice(12, 13);
 };
+
+// ── Finance formatting ──────────────────────────────────────────────────────
+export const DISPLAY_DATE_FORMAT = "DD/MM/YYYY";
+
+export const formatAmount = (value, fractionDigits = 2) =>
+  (parseFloat(value) || 0).toLocaleString("en-US", {
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
+  });
+
+export const formatSignedAmount = (value, fractionDigits = 2) => {
+  const v = parseFloat(value) || 0;
+  return `${v >= 0 ? "" : "-"}${Math.abs(v).toLocaleString(undefined, {
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
+  })}`;
+};
+
+/** Flatten CoA into parent-first order with `depth` for indentation. */
+export const buildCoaTree = (accounts = []) => {
+  const childrenOf = (parentId) => accounts.filter((a) => a.parentId === parentId);
+  const flatten = (nodes, depth = 0) => {
+    const result = [];
+    for (const node of nodes) {
+      result.push({ ...node, depth });
+      result.push(...flatten(childrenOf(node.id), depth + 1));
+    }
+    return result;
+  };
+  return flatten(accounts.filter((a) => !a.parentId));
+};
+
+export const formatDisplayDate = (value, fallback = "—") => {
+  if (!value) return fallback;
+  const s = typeof value === "string" ? value : null;
+  if (s && /^\d{4}-\d{2}-\d{2}(T00:00:00(\.000)?Z)?$/.test(s)) {
+    return `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}`;
+  }
+  const m = moment(value);
+  return m.isValid() ? m.format(DISPLAY_DATE_FORMAT) : fallback;
+};
+

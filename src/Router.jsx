@@ -29,6 +29,20 @@ const MerchantManagement = lazy(() => import("pages/MerchantManagement"));
 const AddMerchant = lazy(() => import("pages/MerchantManagement/AddMerchant"));
 const MerchantDetail = lazy(() => import("pages/MerchantManagement/MerchantDetail"));
 
+const ChartOfAccounts = lazy(() => import("pages/Finance/ChartOfAccounts"));
+const AddCOAAccount = lazy(() => import("pages/Finance/ChartOfAccounts/AddAccount"));
+const FinanceLedger = lazy(() => import("pages/Finance/Ledger"));
+const JournalEntries = lazy(() => import("pages/Finance/JournalEntries"));
+const FinanceExpenses = lazy(() => import("pages/Finance/Expenses"));
+const AddFinanceExpense = lazy(() => import("pages/Finance/Expenses/AddExpense"));
+const FinanceIncome = lazy(() => import("pages/Finance/Income"));
+const AddFinanceIncome = lazy(() => import("pages/Finance/Income/AddIncome"));
+const BankCash = lazy(() => import("pages/Finance/BankCash"));
+const AddBankAccount = lazy(() => import("pages/Finance/BankCash/AddBankAccount"));
+const BankAccountDetail = lazy(() => import("pages/Finance/BankCash/BankAccountDetail"));
+const AddBankEntry = lazy(() => import("pages/Finance/BankCash/AddBankEntry"));
+const FinancialReports = lazy(() => import("pages/Finance/FinancialReports"));
+
 // Dashboard routes require a live ERP session — reachable without logging
 // in otherwise, since the pages would just fail their API calls silently.
 const RequireAuth = () => {
@@ -89,6 +103,25 @@ function Router() {
               <Route path="merchant-management/edit/:id" element={<AddMerchant />} />
               <Route path="merchant-management/detail/:id" element={<MerchantDetail />} />
 
+              {/* Platform finance — the Super Admin's own books */}
+              <Route path="finance/coa" element={<ChartOfAccounts />} />
+              <Route path="finance/coa/add" element={<AddCOAAccount />} />
+              <Route path="finance/coa/edit/:id" element={<AddCOAAccount />} />
+              <Route path="finance/ledger" element={<FinanceLedger />} />
+              <Route path="finance/journal" element={<JournalEntries />} />
+              <Route path="finance/expenses" element={<FinanceExpenses />} />
+              <Route path="finance/expenses/add" element={<AddFinanceExpense />} />
+              <Route path="finance/expenses/edit/:id" element={<AddFinanceExpense />} />
+              <Route path="finance/income" element={<FinanceIncome />} />
+              <Route path="finance/income/add" element={<AddFinanceIncome />} />
+              <Route path="finance/income/edit/:id" element={<AddFinanceIncome />} />
+              <Route path="finance/bank-cash/account/:accountId/entry/add" element={<AddBankEntry />} />
+              <Route path="finance/bank-cash/account/:accountId/entry/edit/:entryId" element={<AddBankEntry />} />
+              <Route path="finance/bank-cash/account/:accountId" element={<BankAccountDetail />} />
+              <Route path="finance/bank-cash" element={<BankCash />} />
+              <Route path="finance/bank-cash/add" element={<AddBankAccount />} />
+              <Route path="finance/bank-cash/edit/:id" element={<AddBankAccount />} />
+              <Route path="finance/reports" element={<FinancialReports />} />
             </Route>
             </Route>
 

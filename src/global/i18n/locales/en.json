@@ -118,5 +118,12 @@
   "added_successfully": "Added successfully",
   "updated_successfully": "Updated successfully",
   "deleted_successfully": "Deleted successfully",
-  "something_went_wrong": "Something went wrong"
+  "something_went_wrong": "Something went wrong",
+  "sidebar_finance_management": "Finance Management",
+  "sidebar_finance_ar": "Accounts Receivable",
+  "sidebar_finance_ap": "Accounts Payable",
+  "sidebar_finance_expenses_module": "Expense management",
+  "sidebar_finance_recoverable_tax": "Recoverable Tax",
+  "sidebar_finance_collected_tax": "Collected Tax",
+  "sidebar_finance_tax_payment": "Tax Payment"
 }

@@ -114,5 +114,12 @@
   "added_successfully": "تمت الإضافة بنجاح",
   "updated_successfully": "تم التحديث بنجاح",
   "deleted_successfully": "تم الحذف بنجاح",
-  "something_went_wrong": "حدث خطأ ما"
+  "something_went_wrong": "حدث خطأ ما",
+  "sidebar_finance_management": "الإدارة المالية",
+  "sidebar_finance_ar": "الذمم المدينة",
+  "sidebar_finance_ap": "الذمم الدائنة",
+  "sidebar_finance_expenses_module": "إدارة المصروفات",
+  "sidebar_finance_recoverable_tax": "الضريبة القابلة للاسترداد",
+  "sidebar_finance_collected_tax": "الضريبة المحصلة",
+  "sidebar_finance_tax_payment": "دفع الضريبة"
 }

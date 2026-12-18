@@ -40,3 +40,31 @@ export const findCountryByName = async (name) => {
   const { options } = await loadCountries()({ page: 1, size: 20, search: name.trim() });
   return options.find((o) => o.label.toLowerCase() === needle) || null;
 };
+
+/** ApiSelectDropdown `selected` shape for an option built by these loaders. */
+export const toSelected = (opt) => (opt ? { ...opt, id: opt.value, title: opt.label } : null);
+
+
+
+/** `resolveOption` for ApiSelectDropdown: GET `${url}/${id}` → option. */
+export const byId = (url, map) => async (id) => {
+  if (!id) return null;
+  const res = await erpGet(`${url}/${id}`);
+  return res?.success && res.result ? map(res.result) : null;
+};
+
+// Chart of accounts: "CODE — Name". `extra` may narrow by type ("Expense",
+// "Revenue,Expense"), status, rootOnly, excludeId.
+export const coaOption = (a) => ({ value: a.id, label: `${a.code} — ${a.name}`, account: a });
+export const loadCoaAccounts = (extra) => makeLoader(erpUrls.chartOfAccounts, coaOption, extra);
+export const coaById = byId(erpUrls.chartOfAccounts, coaOption);
+
+// Bank / cash accounts: "Name (CUR)".
+export const bankAccountOption = (a) => ({
+  value: a.id,
+  label: a.currency ? `${a.name} (${a.currency})` : a.name,
+  chartAccountId: a.chartAccountId,
+  bankAccount: a,
+});
+export const loadBankAccounts = (extra) => makeLoader(erpUrls.bankAccounts, bankAccountOption, extra);
+export const bankAccountById = byId(erpUrls.bankAccounts, bankAccountOption);

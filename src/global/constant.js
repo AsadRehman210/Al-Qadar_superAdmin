@@ -1,7 +1,15 @@
-import { Home, Users, Store, KeyRound, ShieldCheck } from "lucide-react";
+import { Home, Users, Store, KeyRound, ShieldCheck, Landmark, PieChart, BookMarked, NotebookPen, Wallet, TrendingUp, Coins, LineChart } from "lucide-react";
 import { alqadar_role_ids } from "global/alqadarRoles";
 
-const { view_user, view_role } = alqadar_role_ids;
+const {
+  view_user, view_role,
+  view_finance_coa, add_finance_coa, edit_finance_coa, delete_finance_coa,
+  view_finance_journal, add_finance_journal, edit_finance_journal, delete_finance_journal,
+  view_finance_ledger, view_finance_reports,
+  view_finance_bank, add_finance_bank, edit_finance_bank, delete_finance_bank,
+  view_finance_income, add_finance_income, edit_finance_income, delete_finance_income,
+  view_finance_expense, add_finance_expense, edit_finance_expense, delete_finance_expense,
+} = alqadar_role_ids;
 
 export const public_routes = ["/", "/forget-password"];
 
@@ -36,6 +44,21 @@ export const menuSections = [
         href: "/merchant-management",
         icon: Store,
       },
+    ],
+  },
+  {
+    title: "Finance Management",
+    titleKey: "sidebar_finance_management",
+    icon: Landmark,
+    role: `${view_finance_coa},${view_finance_ledger},${view_finance_journal},${view_finance_expense},${view_finance_income},${view_finance_bank},${view_finance_reports}`,
+    items: [
+      { name: "Chart of Accounts", nameKey: "sidebar_finance_coa", href: "/finance/coa", icon: PieChart, role: `${view_finance_coa},${add_finance_coa},${edit_finance_coa},${delete_finance_coa}` },
+      { name: "Ledger", nameKey: "sidebar_finance_ledger", href: "/finance/ledger", icon: BookMarked, role: `${view_finance_ledger}` },
+      { name: "Journal entries", nameKey: "sidebar_finance_journal", href: "/finance/journal", icon: NotebookPen, role: `${view_finance_journal},${add_finance_journal},${edit_finance_journal},${delete_finance_journal}` },
+      { name: "Expense management", nameKey: "sidebar_finance_expenses_module", href: "/finance/expenses", icon: Wallet, role: `${view_finance_expense},${add_finance_expense},${edit_finance_expense},${delete_finance_expense}` },
+      { name: "Income / Revenue", nameKey: "sidebar_finance_income", href: "/finance/income", icon: TrendingUp, role: `${view_finance_income},${add_finance_income},${edit_finance_income},${delete_finance_income}` },
+      { name: "Bank & Cash", nameKey: "sidebar_finance_bank", href: "/finance/bank-cash", icon: Coins, role: `${view_finance_bank},${add_finance_bank},${edit_finance_bank},${delete_finance_bank}` },
+      { name: "Financial reports", nameKey: "sidebar_finance_reports", href: "/finance/reports", icon: LineChart, role: `${view_finance_reports}` },
     ],
   },
   {
@@ -297,3 +320,75 @@ export const assetStatusBadge = {
   Maintenance: "bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-200",
   Disposed: "bg-slate-200 text-slate-700 dark:bg-white/15 dark:text-white/70",
 };
+
+// ── Finance (platform books) ───────────────────────────────────────────────
+export const coaAccountTypeOptions = [
+  { id: "Asset", title: "finance:type_asset" },
+  { id: "Liability", title: "finance:type_liability" },
+  { id: "Equity", title: "finance:type_equity" },
+  { id: "Revenue", title: "finance:type_revenue" },
+  { id: "Expense", title: "finance:type_expense" },
+];
+
+export const coaAccountTypeFilterOptions = [
+  { id: "All", title: "All" },
+  ...coaAccountTypeOptions.map((o) => ({ id: o.id, title: o.id })),
+];
+
+export const coaAccountTypeBadge = {
+  Asset: "bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300",
+  Liability: "bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-300",
+  Equity: "bg-purple-100 text-purple-700 dark:bg-purple-500/20 dark:text-purple-300",
+  Revenue: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300",
+  Expense: "bg-orange-100 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300",
+};
+
+export const coaAccountSubTypeOptions = [
+  { id: "current_asset", title: "Current Asset", forTypes: ["Asset"] },
+  { id: "fixed_asset", title: "Fixed Asset", forTypes: ["Asset"] },
+  { id: "vat_receivable", title: "VAT Receivable", forTypes: ["Asset"] },
+  { id: "contra_asset", title: "Contra Asset (e.g. Accumulated Depreciation)", forTypes: ["Asset"] },
+  { id: "current_liability", title: "Current Liability", forTypes: ["Liability"] },
+  { id: "long_term_liability", title: "Long-Term Liability", forTypes: ["Liability"] },
+  { id: "vat_payable", title: "VAT Payable", forTypes: ["Liability"] },
+  { id: "retained_earnings", title: "Retained Earnings", forTypes: ["Equity"] },
+  { id: "equity", title: "Owner's Equity", forTypes: ["Equity"] },
+  { id: "other_equity", title: "Other Equity", forTypes: ["Equity"] },
+  { id: "operating_revenue", title: "Operating Revenue", forTypes: ["Revenue"] },
+  { id: "other_revenue", title: "Other Revenue", forTypes: ["Revenue"] },
+  { id: "other_income", title: "Other Income", forTypes: ["Revenue"] },
+  { id: "cogs", title: "Cost of Goods Sold", forTypes: ["Expense"] },
+  { id: "operating_expense", title: "Operating Expense", forTypes: ["Expense"] },
+  { id: "tax_expense", title: "Tax Expense", forTypes: ["Expense"] },
+];
+
+export const coaAccountStatusOptions = [
+  { id: "Active", title: "product:status_active" },
+  { id: "Inactive", title: "product:status_inactive" },
+];
+
+export const bankAccountTypeOptions = [
+  { id: "Bank", title: "Bank" },
+  { id: "Cash", title: "Cash" },
+];
+
+export const bankTxTypeOptions = [
+  { id: "transfer", title: "finance:tx_transfer" },
+  { id: "bank_charge", title: "finance:tx_bank_charge" },
+  { id: "interest_received", title: "finance:tx_interest_received" },
+  { id: "capital_in", title: "finance:tx_capital_in" },
+  { id: "owner_drawings", title: "finance:tx_owner_drawings" },
+  { id: "loan_received", title: "finance:tx_loan_received" },
+  { id: "loan_repaid", title: "finance:tx_loan_repaid" },
+  { id: "loan_interest", title: "finance:tx_loan_interest" },
+];
+
+export const financeJournalStatusBadge = {
+  Posted: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300",
+  Draft: "bg-slate-100 text-slate-600 dark:bg-slate-500/20 dark:text-slate-300",
+};
+
+export const monthShortLabels = [
+  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+];

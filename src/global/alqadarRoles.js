@@ -19,6 +19,16 @@ export const alqadar_role_ids = {
   view_dashboard: "dashboard.view",
   ...crud("admin-management"),
   ...crud("merchant-management"),
+  // Platform finance (Super Admin's own books)
+  ...crud("finance-coa"),
+  ...crud("finance-journal"),
+  view_finance_ledger: "finance-ledger.view",
+  view_finance_reports: "finance-reports.view",
+  ...crud("finance-bank"),
+  ...crud("finance-income"),
+  ...crud("finance-expense"),
+  ...crud("finance-year-end"),
+  ...crud("finance-budget"),
 };
 
 export const LEGACY_WILDCARD_PERMISSIONS = new Set([
@@ -34,6 +44,13 @@ const HREF_VIEW_PERMISSION = {
   "/merchant-management": "merchant-management.view",
   "/users": "user.view",
   "/roles": "role.view",
+  "/finance/coa": "finance-coa.view",
+  "/finance/ledger": "finance-ledger.view",
+  "/finance/journal": "finance-journal.view",
+  "/finance/expenses": "finance-expense.view",
+  "/finance/income": "finance-income.view",
+  "/finance/bank-cash": "finance-bank.view",
+  "/finance/reports": "finance-reports.view",
 };
 
 export const hrefViewPermission = (href) => HREF_VIEW_PERMISSION[href] || null;
@@ -61,6 +78,21 @@ export const alqadar_roles = [
   section("Platform", "sidebar_platform", [
     grp("Admins", "sidebar_admins", crudRows("admin-management", "Admin")),
     grp("Merchants", "sidebar_merchants", crudRows("merchant-management", "Merchant")),
+  ]),
+  section("Finance Management", "sidebar_finance_management", [
+    grp("Chart of Accounts", "sidebar_finance_coa", crudRows("finance-coa", "Chart of Accounts")),
+    grp("Journal Entries", "sidebar_finance_journal", crudRows("finance-journal", "Journal Entry")),
+    grp("Ledger", "sidebar_finance_ledger", [
+      [alqadar_role_ids.view_finance_ledger, "View Ledger", "view_finance_ledger"],
+    ]),
+    grp("Financial Reports", "sidebar_finance_reports", [
+      [alqadar_role_ids.view_finance_reports, "View Financial Reports", "view_finance_reports"],
+    ]),
+    grp("Bank & Cash", "sidebar_finance_bank", crudRows("finance-bank", "Bank & Cash")),
+    grp("Income", "sidebar_finance_income", crudRows("finance-income", "Income")),
+    grp("Business Expenses", "sidebar_finance_expenses_module", crudRows("finance-expense", "Business Expense")),
+    grp("Year-end Close", "sidebar_finance_year_end", crudRows("finance-year-end", "Year-end Close")),
+    grp("Budgets", "budgets", crudRows("finance-budget", "Budget")),
   ]),
   section("Access Control", "sidebar_access_control", [
     grp("Roles", "sidebar_roles", crudRows("role", "Role")),

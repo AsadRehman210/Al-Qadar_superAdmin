@@ -20,6 +20,15 @@ export const erpUrls = {
   roles: "/role",
   activeRoles: "/role/active",
   platformDashboard: "/platform/dashboard",
+  chartOfAccounts: "/finance/chart-of-account",
+  journalEntries: "/finance/journal",
+  ledger: "/finance/ledger",
+  financeReports: "/finance/reports",
+  bankAccounts: "/finance/bank-account",
+  incomeEntries: "/finance/income-entry",
+  businessExpenses: "/finance/business-expense",
+  yearEndClose: "/finance/year-end-close",
+  budgets: "/finance/budget",
 };
 
 // Global status codes — kept for parity with the main Al-Qadar frontend's

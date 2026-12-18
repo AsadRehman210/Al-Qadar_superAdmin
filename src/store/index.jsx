@@ -11,6 +11,7 @@ import adminSlice from "./slices/adminSlice";
 import merchantSlice from "./slices/merchantSlice";
 import roleSlice from "./slices/roleSlice";
 import erpUserSlice from "./slices/userSlice";
+import financeSlice from "./slices/financeSlice";
 
 const encryptor = encryptTransform({
   secretKey: STORE_KEY,
@@ -44,6 +45,7 @@ const rootReducer = combineReducers({
   merchant: merchantSlice,
   role: roleSlice,
   erpUser: erpUserSlice,
+  finance: financeSlice,
 });
 
 const store = configureStore({
