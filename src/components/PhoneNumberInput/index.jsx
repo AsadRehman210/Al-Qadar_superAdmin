@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import { showUserData } from "store/slices/uniqueSlice";
 import Error from "images/icons/error.png";
 import PhoneInput from "react-phone-input-2";
 import "react-phone-input-2/lib/style.css";
-import { parsePhoneNumberFromString } from "libphonenumber-js";
+import { parsePhoneNumberFromString, getCountryCallingCode } from "libphonenumber-js";
 import "./index.css";
 import { t } from "i18next";
 
@@ -42,6 +42,25 @@ export default function PhoneNumberInput({
     onChange?.(v);
   };
   const initialPhone = controlled ? value : defPhone;
+
+  // When the caller switches the country (e.g. the form's Country picker), the
+  // flag/dial code follows it. A number typed for the old country no longer
+  // fits, so it is cleared.
+  const prevCountry = useRef(country);
+  useEffect(() => {
+    if (prevCountry.current === country) return;
+    prevCountry.current = country;
+    if (!country) return;
+    let dial = "";
+    try {
+      dial = `+${getCountryCallingCode(String(country).toUpperCase())}`;
+    } catch {
+      // unknown country code: fall back to an empty field
+    }
+    setCode(dial);
+    emit("");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [country]);
 
   // Add this effect to sync with defPhone changes
   useEffect(() => {

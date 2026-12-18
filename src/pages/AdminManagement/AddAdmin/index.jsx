@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useDispatch, useSelector } from "react-redux";
 import { useTranslation } from "react-i18next";
@@ -68,6 +68,8 @@ const AddAdmin = () => {
   // same cascading-picker pattern as country/city below, not a plain
   // SelectDropdown fed by a one-shot fetch.
   const [currencyId, setCurrencyId] = useState(null);
+  // ISO code of the picked country — drives the phone field's flag / dial code (new admins only).
+  const [countryIso, setCountryIso] = useState(null);
   const [currencyLabel, setCurrencyLabel] = useState(null);
 
   const handleCurrencyChange = (opt) => {
@@ -298,12 +300,14 @@ const AddAdmin = () => {
                 errors={errors}
                 required={t("phone_number_required")}
                 defPhone={existing?.phone}
+                country={isEdit ? undefined : countryIso || undefined}
                 labelClass="text-sm font-medium text-linkText mb-1"
               />
               <FormInput label={t("admin:company")} name="companyName" register={register} errors={errors} placeholder={t("admin:company")} pattern={/[a-zA-Z0-9\s.'&,-]/} minLength={2} maxLength={150} />
               <CountryCitySelect
                 boxLabel
                 ns="admin"
+                onCountryCode={setCountryIso}
                 required
                 country={countryVal}
                 city={cityVal}

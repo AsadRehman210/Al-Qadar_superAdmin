@@ -33,6 +33,8 @@ export default function CountryCitySelect({
   triggerClassName,
   boxLabel = false,
   ns = "customers",
+  // Called with the selected country's ISO code (e.g. "PK"), or null when cleared.
+  onCountryCode,
 }) {
   const { t } = useTranslation();
   const [countryCode, setCountryCode] = useState(null);
@@ -56,6 +58,11 @@ export default function CountryCitySelect({
       cancelled = true;
     };
   }, [country]);
+
+  useEffect(() => {
+    onCountryCode?.(countryCode);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [countryCode]);
 
   const countryLoader = useMemo(() => loadCountries(), []);
   const cityLoader = useMemo(() => loadCities(countryCode), [countryCode]);
