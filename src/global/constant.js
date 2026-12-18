@@ -1,8 +1,8 @@
-import { Home, Users, Store, KeyRound, ShieldCheck, Landmark, PieChart, BookMarked, NotebookPen, Wallet, TrendingUp, Coins, LineChart } from "lucide-react";
+import { Home, Users, Store, KeyRound, ShieldCheck, Landmark, PieChart, BookMarked, NotebookPen, Wallet, TrendingUp, Coins, LineChart, Settings } from "lucide-react";
 import { alqadar_role_ids } from "global/alqadarRoles";
 
 const {
-  view_user, view_role,
+  view_user, view_role, view_settings,
   view_finance_coa, add_finance_coa, edit_finance_coa, delete_finance_coa,
   view_finance_journal, add_finance_journal, edit_finance_journal, delete_finance_journal,
   view_finance_ledger, view_finance_reports,
@@ -70,6 +70,14 @@ export const menuSections = [
       { name: "Users", nameKey: "sidebar_users", href: "/users", icon: Users, role: view_user },
     ],
   },
+  {
+    title: "Settings",
+    titleKey: "sidebar_settings_section",
+    icon: Settings,
+    items: [
+      { name: "Settings", nameKey: "sidebar_settings", href: "/settings", icon: Settings, role: view_settings },
+    ],
+  },
 ];
 
 export const breadcrumbs = [
@@ -79,6 +87,7 @@ export const breadcrumbs = [
   { url: "/roles", title: "sidebar_roles" },
   { url: "/roles/add", title: "add_role" },
   { url: "/roles/edit", title: "edit_role" },
+  { url: "/settings", title: "sidebar_settings" },
   { url: "/users", title: "sidebar_users" },
   { url: "/users/add", title: "add_user" },
   { url: "/users/edit", title: "edit_user" },

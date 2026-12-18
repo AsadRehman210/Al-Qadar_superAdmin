@@ -29,6 +29,8 @@ export const alqadar_role_ids = {
   ...crud("finance-expense"),
   ...crud("finance-year-end"),
   ...crud("finance-budget"),
+  view_settings: "settings.view",
+  edit_settings: "settings.edit",
 };
 
 export const LEGACY_WILDCARD_PERMISSIONS = new Set([
@@ -51,6 +53,7 @@ const HREF_VIEW_PERMISSION = {
   "/finance/income": "finance-income.view",
   "/finance/bank-cash": "finance-bank.view",
   "/finance/reports": "finance-reports.view",
+  "/settings": "settings.view",
 };
 
 export const hrefViewPermission = (href) => HREF_VIEW_PERMISSION[href] || null;
@@ -93,6 +96,12 @@ export const alqadar_roles = [
     grp("Business Expenses", "sidebar_finance_expenses_module", crudRows("finance-expense", "Business Expense")),
     grp("Year-end Close", "sidebar_finance_year_end", crudRows("finance-year-end", "Year-end Close")),
     grp("Budgets", "budgets", crudRows("finance-budget", "Budget")),
+  ]),
+  section("Settings", "sidebar_settings_section", [
+    grp("Settings", "sidebar_settings", [
+      [alqadar_role_ids.view_settings, "View Settings", "view_settings"],
+      [alqadar_role_ids.edit_settings, "Edit Settings", "edit_settings"],
+    ]),
   ]),
   section("Access Control", "sidebar_access_control", [
     grp("Roles", "sidebar_roles", crudRows("role", "Role")),

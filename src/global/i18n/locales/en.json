@@ -141,5 +141,7 @@
   "created_by": "Created By",
   "updated_by": "Updated By",
   "back_to_sign_in": "Back to Sign In",
-  "otp_sent_to": "We've sent a code to {{email}}. It expires in 1 minute."
+  "otp_sent_to": "We've sent a code to {{email}}. It expires in 1 minute.",
+  "sidebar_settings": "Settings",
+  "sidebar_settings_section": "Settings"
 }

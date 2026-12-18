@@ -42,6 +42,7 @@ const AddBankAccount = lazy(() => import("pages/Finance/BankCash/AddBankAccount"
 const BankAccountDetail = lazy(() => import("pages/Finance/BankCash/BankAccountDetail"));
 const AddBankEntry = lazy(() => import("pages/Finance/BankCash/AddBankEntry"));
 const FinancialReports = lazy(() => import("pages/Finance/FinancialReports"));
+const Settings = lazy(() => import("pages/Settings"));
 
 // Dashboard routes require a live ERP session — reachable without logging
 // in otherwise, since the pages would just fail their API calls silently.
@@ -122,6 +123,7 @@ function Router() {
               <Route path="finance/bank-cash/add" element={<AddBankAccount />} />
               <Route path="finance/bank-cash/edit/:id" element={<AddBankAccount />} />
               <Route path="finance/reports" element={<FinancialReports />} />
+              <Route path="settings" element={<Settings />} />
             </Route>
             </Route>
 

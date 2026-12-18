@@ -24,6 +24,7 @@ export const erpUrls = {
   journalEntries: "/finance/journal",
   ledger: "/finance/ledger",
   financeReports: "/finance/reports",
+  tenantSettings: "/tenant-settings",
   bankAccounts: "/finance/bank-account",
   incomeEntries: "/finance/income-entry",
   businessExpenses: "/finance/business-expense",
