@@ -37,7 +37,7 @@ const AddUser = () => {
   );
 
   const [role, setRole] = useState(null);
-  const [selStatus, setSelStatus] = useState(userRoleStatusOptions[0]);
+  const [selStatus, setSelStatus] = useState(null);
 
   const {
     register,
@@ -86,13 +86,18 @@ const AddUser = () => {
       return;
     }
 
+    if (!selStatus?.id) {
+      toast.error(t("select_status"));
+      return;
+    }
+
     const payload = {
       first_name: field.first_name.trim(),
       last_name: field.last_name?.trim() || "",
       email: field.email.trim(),
       phone: field.phone || "",
       roleId: role.id,
-      status: selStatus?.id || "active",
+      status: selStatus.id,
     };
     if (field.password) payload.password = field.password;
 
@@ -184,9 +189,9 @@ const AddUser = () => {
               label="status"
               labelClass="text-linkText"
               data={userRoleStatusOptions}
-              selected={selStatus}
+              selected={selStatus || {}}
               setSelected={setSelStatus}
-              hideClear
+              placeholder={t("select_here")}
               classes="!h-[46px] !rounded-lg"
             />
             <FormInput

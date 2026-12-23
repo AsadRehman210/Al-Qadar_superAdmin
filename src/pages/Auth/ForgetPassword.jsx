@@ -169,6 +169,9 @@ const ForgetPassword = () => {
                 onSubmit={handleOtpComplete}
                 status={status}
               />
+                <Link to="/" className="login-forgot-link login-back-link">
+                {t("back_to_sign_in", { defaultValue: "Back to Sign In" })}
+              </Link>
             </div>
           )}
 
@@ -205,11 +208,14 @@ const ForgetPassword = () => {
                 disabled={status || !isValidPw}
                 className="login-theme-btn !w-full !h-[52px] border-none"
               />
+                <Link to="/" className="login-forgot-link login-back-link">
+                {t("back_to_sign_in", { defaultValue: "Back to Sign In" })}
+              </Link>
             </form>
           )}
 
           <p className="login-footer">
-            Only Super Admin accounts can access this portal.
+            {t("auth_sa_only", { defaultValue: "Only Super Admin accounts can access this portal." })}
           </p>
         </div>
 

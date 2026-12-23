@@ -16,6 +16,7 @@ import {
   showAdminsSummary,
 } from "store/slices/adminSlice";
 import AdminsTable from "./AdminsTable";
+import Can from "components/Can";
 
 const AdminManagement = () => {
   const { t } = useTranslation();
@@ -72,15 +73,17 @@ const AdminManagement = () => {
             <h1 className="text-3xl font-bold tracking-tight">{t("admin:admins")}</h1>
             <p className="text-mutedForeground">{t("admin:module_desc")}</p>
           </div>
-          <Button
-            className="!w-auto !rounded-lg !h-11 !px-5 flex-row rtl:flex-row-reverse !border-0 !text-white !bg-gradient-to-br !from-teal-500 !to-teal-600 hover:!from-teal-600 hover:!to-teal-700 hover:-translate-y-0.5 shrink-0"
-            onClick={() => navigate("/admin-management/add")}
-            type="button"
-            title={t("admin:add_admin")}
-            icon={IoAdd}
-            btn="primary"
-            iconClass="h-4 w-4 text-white"
-          />
+          <Can perm="add_admin_management">
+            <Button
+              className="!w-auto !rounded-lg !h-11 !px-5 flex-row rtl:flex-row-reverse !border-0 !text-white !bg-gradient-to-br !from-teal-500 !to-teal-600 hover:!from-teal-600 hover:!to-teal-700 hover:-translate-y-0.5 shrink-0"
+              onClick={() => navigate("/admin-management/add")}
+              type="button"
+              title={t("admin:add_admin")}
+              icon={IoAdd}
+              btn="primary"
+              iconClass="h-4 w-4 text-white"
+            />
+          </Can>
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-6">

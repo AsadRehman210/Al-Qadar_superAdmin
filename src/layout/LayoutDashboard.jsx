@@ -20,7 +20,7 @@ const LayoutDashboard = () => {
 
   if (!token) return null;
 
-  const isRTL = i18n.language === "ar";
+  const isRTL = i18n.dir() === "rtl";
 
   return (
     <div className="bg-slate-50 dark:bg-gray-900 w-full">

@@ -7,6 +7,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { showSidebar, toggleSidebar } from "store/slices/headerSlice";
 import ThemeSwitcher from "./ThemeSwitcher";
 import UserNav from "components/UserNav";
+import LanguageDropdown from "components/LanguageDropdown";
 
 const Header = () => {
   const [data, setData] = useState({});
@@ -27,7 +28,7 @@ const Header = () => {
   };
 
   return (
-    <header className="sticky top-0 z-[60] min-h-[60px] bg-white dark:bg-gray-900 border-b border-[#e2e8f0] dark:border-gray-700">
+    <header className="print:hidden sticky top-0 z-[60] min-h-[60px] bg-white dark:bg-gray-900 border-b border-[#e2e8f0] dark:border-gray-700">
       <div className="px-6 py-4 flex gap-4 flex-wrap items-center">
         <div className="md:block hidden">
           <h1 className="text-lg font-semibold text-[#374151] dark:text-white capitalize">
@@ -35,6 +36,7 @@ const Header = () => {
           </h1>
         </div>
         <div className="ms-auto gap-3 flex items-center">
+          <LanguageDropdown className="!h-9 !min-h-9 !py-1.5 !px-2.5" />
           <ThemeSwitcher />
           <UserNav />
           <div className="lg:hidden flex">

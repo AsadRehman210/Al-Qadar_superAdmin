@@ -27,10 +27,10 @@ const Login = () => {
     setLoginError("");
     try {
       await dispatch(loginErp(field)).unwrap();
-      toast.success("Login successful.");
+      toast.success(t("auth_login_success", { defaultValue: "Login successful." }));
       navigate("/dashboard");
     } catch (err) {
-      const msg = typeof err === "string" ? err : err?.message || "Login failed";
+      const msg = typeof err === "string" ? err : err?.message || t("auth_login_failed", { defaultValue: "Login failed" });
       setLoginError(msg);
       toast.error(msg);
     } finally {
@@ -55,7 +55,7 @@ const Login = () => {
               <span className="login-logo-icon">AQ</span>
               <span className="login-logo-text">Al-Qadar</span>
             </div>
-            <p className="login-subtitle">Super Admin Portal</p>
+            <p className="login-subtitle">{t("auth_sa_portal", { defaultValue: "Super Admin Portal" })}</p>
           </div>
 
           <form onSubmit={handleSubmit(handleLogin)} className="login-form">
@@ -67,13 +67,13 @@ const Login = () => {
               name="email"
               errors={errors}
               register={register}
-              required="Enter your email"
+              required={t("auth_enter_email", { defaultValue: "Enter your email" })}
               labelClass="!text-white"
               inputClass="!bg-white/10 !border-white/20 !text-white placeholder:!text-white/50 focus:!border-teal-400"
             />
             <FormInput
               label={t("password")}
-              placeholder="Enter your password"
+              placeholder={t("auth_enter_password", { defaultValue: "Enter your password" })}
               type="password"
               name="password"
               errors={errors}
@@ -91,7 +91,7 @@ const Login = () => {
             </div>
             <Button
               type="submit"
-              title="Sign In"
+              title={t("auth_sign_in", { defaultValue: "Sign In" })}
               btn="primary"
               loading={status}
               disabled={status || !isValid}
@@ -100,20 +100,19 @@ const Login = () => {
           </form>
 
           <p className="login-footer">
-            Only Super Admin accounts can access this portal.
+            {t("auth_sa_only", { defaultValue: "Only Super Admin accounts can access this portal." })}
           </p>
         </div>
 
         <div className="login-welcome">
-          <h1>Run the whole platform</h1>
+          <h1>{t("auth_sa_welcome", { defaultValue: "Run the whole platform" })}</h1>
           <p>
-            Create and manage every Admin and Merchant on Al-Qadar from one
-            place, with full oversight and control.
+            {t("auth_sa_welcome_text", { defaultValue: "Create and manage every Admin and Merchant on Al-Qadar from one place, with full oversight and control." })}
           </p>
           <ul className="login-features">
-            <li>Admin account management</li>
-            <li>Merchant onboarding & billing</li>
-            <li>Platform-wide oversight</li>
+            <li>{t("auth_sa_feature_admins", { defaultValue: "Admin account management" })}</li>
+            <li>{t("auth_sa_feature_merchants", { defaultValue: "Merchant onboarding & billing" })}</li>
+            <li>{t("auth_sa_feature_oversight", { defaultValue: "Platform-wide oversight" })}</li>
           </ul>
         </div>
       </div>

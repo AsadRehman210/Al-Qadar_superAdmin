@@ -1,4 +1,5 @@
-﻿import { useEffect, useMemo, useState } from "react";
+﻿import { localTodayIso } from "global/today";
+import { useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate, useParams, Link } from "react-router";
 import { useTranslation } from "react-i18next";
@@ -31,6 +32,9 @@ import {
   showAdminPaymentHistory,
   clearAdminPaymentHistory,
 } from "store/slices/adminSlice";
+import Can from "components/Can";
+import { t as i18nT } from "i18next";
+import { tv } from "global/translateValue";
 
 const formatTs = (iso) => {
   if (!iso) return "—";
@@ -50,7 +54,7 @@ const statusColor = (s) => {
 const InfoRow = ({ label, value }) => (
   <div className="flex flex-col sm:flex-row sm:items-start gap-1 py-3 border-b border-slate-100 dark:border-white/10 last:border-0 min-w-0">
     <span className="text-sm text-slate-500 dark:text-white/50 sm:w-44 shrink-0">{label}</span>
-    <span className="text-sm font-medium text-slate-900 dark:text-white min-w-0 flex-1 break-all">{value || "—"}</span>
+    <span className="text-sm font-medium text-slate-900 dark:text-white min-w-0 flex-1 break-words">{value || "—"}</span>
   </div>
 );
 
@@ -114,15 +118,27 @@ const extendFrom = (paymentDate, currentExpiry) => {
   return cur && cur > paymentDate ? cur : paymentDate;
 };
 
+// The ledger can mix currencies (platform vs. Admin recordings), so each one is
+// totalled on its own instead of being added together.
+const totalsByCurrency = (payments) => {
+  if (!payments.length) return `0 ${tenantCurrency()}`;
+  const totals = {};
+  payments.forEach((p) => {
+    const c = p.currency || tenantCurrency();
+    totals[c] = (totals[c] || 0) + Number(p.amount || 0);
+  });
+  return Object.entries(totals).map(([c, v]) => `${v.toLocaleString()} ${c}`).join(" + ");
+};
+
 const RecordPaymentForm = ({ admin, onClose }) => {
   const { t } = useTranslation("admin");
   const dispatch = useDispatch();
   const currentExpiry = admin.portalExpiryDate ? String(admin.portalExpiryDate).slice(0, 10) : "";
-  const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
-  const [expiryDate, setExpiryDate] = useState(() => addMonths(extendFrom(new Date().toISOString().split("T")[0], currentExpiry), 1));
+  const [date, setDate] = useState(localTodayIso());
+  const [expiryDate, setExpiryDate] = useState(() => addMonths(extendFrom(localTodayIso(), currentExpiry), 1));
   const [expiryTouched, setExpiryTouched] = useState(false);
   const [amount, setAmount] = useState(0);
-  const [selMethod, setSelMethod] = useState(billingPaymentMethodOptions[0]);
+  const [selMethod, setSelMethod] = useState(null);
   // Platform Bank/Cash account that receives the money (empty = chosen from the method).
   const [selDeposit, setSelDeposit] = useState(null);
   const depositLoader = useMemo(() => loadBankAccounts({ status: "Active" }), []);
@@ -142,7 +158,7 @@ const RecordPaymentForm = ({ admin, onClose }) => {
     setExpiryTouched(true);
   };
 
-  const today = new Date().toISOString().split("T")[0];
+  const today = localTodayIso();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -152,6 +168,10 @@ const RecordPaymentForm = ({ admin, onClose }) => {
     }
     if (!(Number(amount) > 0)) {
       toast.error(t("amount_positive", { defaultValue: "Amount must be greater than 0." }));
+      return;
+    }
+    if (!selMethod?.id) {
+      toast.error(t("select_payment_method", "Please select a payment method."));
       return;
     }
     if (
@@ -224,7 +244,7 @@ const RecordPaymentForm = ({ admin, onClose }) => {
           labelClass="!text-xs font-medium text-slate-600 dark:text-white/60"
           type="number"
           decimal
-          decimalPlaces={3}
+          decimalPlaces={2}
           required
           min={0.01}
           maxLength={10}
@@ -237,8 +257,8 @@ const RecordPaymentForm = ({ admin, onClose }) => {
           labelClass="!text-xs font-medium text-slate-600 dark:text-white/60"
           required
           data={billingPaymentMethodOptions}
-          selected={selMethod}
-          setSelected={setSelMethod}
+          selected={selMethod || {}}
+          setSelected={(o) => setSelMethod(o?.id ? o : null)}
           hideClear
           classes="!h-[40px] !rounded-lg"
         />
@@ -268,12 +288,12 @@ const RecordPaymentForm = ({ admin, onClose }) => {
           labelClass="!text-xs font-medium text-slate-600 dark:text-white/60"
           value={notes}
           onValueChange={setNotes}
-          placeholder="Optional notes..."
+          placeholder={i18nT("ui_optional_notes")}
           inputClass="!h-10 !rounded-lg"
         />
         <div className="flex items-end gap-2">
-          <button type="submit" disabled={submitting} className="h-10 px-5 rounded-lg bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white text-sm font-medium transition-colors">{t("record_payment")}</button>
-          <button type="button" onClick={onClose} className="h-10 px-4 rounded-lg bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-white text-sm font-medium">{t("cancel", { ns: "translation" })}</button>
+          <button type="submit" disabled={submitting} className="h-10 px-5 whitespace-nowrap rounded-lg bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white text-sm font-medium transition-colors">{t("record_payment")}</button>
+          <button type="button" onClick={onClose} className="h-10 px-4 whitespace-nowrap rounded-lg bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-white text-sm font-medium">{t("cancel", { ns: "translation" })}</button>
         </div>
       </form>
     </div>
@@ -285,7 +305,7 @@ const AdminDetail = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const { id } = useParams();
-  const isRTL = i18n.language === "ar";
+  const isRTL = i18n.dir() === "rtl";
 
   const admin = useSelector(showAdminById(id));
   const loading = useSelector(showAdminLoading);
@@ -369,7 +389,6 @@ const AdminDetail = () => {
     end.setUTCHours(23, 59, 59, 999);
     return Date.now() > end.getTime();
   })();
-  const totalPaid = admin.paidAmount || 0;
 
   const tabCls = ({ selected }) =>
     `px-4 py-2.5 text-sm font-medium rounded-xl transition-all outline-none flex items-center gap-2 ${
@@ -391,7 +410,7 @@ const AdminDetail = () => {
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-3 mb-1">
             <h1 className="text-3xl font-bold tracking-tight">{admin.name}</h1>
-            <span className={`text-xs px-2.5 py-1 rounded-full font-medium capitalize ${statusColor(admin.status)}`}>{admin.status}</span>
+            <span className={`text-xs px-2.5 py-1 rounded-full font-medium capitalize ${statusColor(admin.status)}`}>{tv(admin.status)}</span>
             {isAdminExpired && (
               <span className="text-xs px-2.5 py-1 rounded-full font-medium bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-300">
                 {t("expired")}
@@ -405,14 +424,16 @@ const AdminDetail = () => {
           </div>
           <p className="text-slate-500 dark:text-white/50 text-sm">{admin.code} · {admin.companyName || "—"} · {admin.email}</p>
         </div>
-        <Button
-          type="button"
-          title={t("edit_admin")}
-          icon={FiEdit2}
-          onClick={() => navigate(`/admin-management/edit/${id}`)}
-          btn="primary"
-          className="!rounded-md !bg-[var(--color-teal-500)] hover:!bg-[var(--color-teal-600)] !border-0"
-        />
+        <Can perm="edit_admin_management">
+          <Button
+            type="button"
+            title={t("edit_admin")}
+            icon={FiEdit2}
+            onClick={() => navigate(`/admin-management/edit/${id}`)}
+            btn="primary"
+            className="!rounded-md !bg-[var(--color-teal-500)] hover:!bg-[var(--color-teal-600)] !border-0"
+          />
+        </Can>
       </div>
 
       <TabGroup>
@@ -427,7 +448,7 @@ const AdminDetail = () => {
           <TabPanel>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
               <SummaryCard label={t("tab_merchants")} value={admin.merchantCount ?? merchants.length} color="blue" />
-              <SummaryCard label={t("total_paid")} value={`${totalPaid.toLocaleString()} ${payments[0]?.currency || admin.currency || "SAR"}`} color="teal" />
+              <SummaryCard label={t("total_paid")} value={totalsByCurrency(payments)} color="teal" />
             </div>
             <div className="bg-white dark:bg-white/10 rounded-2xl border border-slate-200 dark:border-white/20 p-6">
               <h3 className="text-base font-semibold text-slate-900 dark:text-white mb-4">{t("basic_info")}</h3>
@@ -463,12 +484,14 @@ const AdminDetail = () => {
             <div className="bg-white dark:bg-white/10 rounded-2xl border border-slate-200 dark:border-white/20">
               <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-white/10">
                 <h3 className="font-semibold text-slate-900 dark:text-white">{t("merchants_list")}</h3>
-                <Link
-                  to="/merchant-management/add"
-                  className="flex items-center gap-1.5 text-sm text-teal-600 dark:text-teal-400 hover:underline font-medium"
-                >
-                  <FiPlus size={14} />{t("add_merchant")}
-                </Link>
+                <Can perm="add_merchant_management">
+                  <Link
+                    to="/merchant-management/add"
+                    className="flex items-center gap-1.5 text-sm text-teal-600 dark:text-teal-400 hover:underline font-medium"
+                  >
+                    <FiPlus size={14} />{t("add_merchant")}
+                  </Link>
+                </Can>
               </div>
               {merchantsLoading ? (
                 <div className="flex items-center justify-center py-16 text-slate-400">{t("loading", { ns: "translation", defaultValue: "Loading..." })}</div>
@@ -496,7 +519,7 @@ const AdminDetail = () => {
                           <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">{m.name}</td>
                           <td className="px-4 py-3 text-slate-500">{m.businessCategory || "—"}</td>
                           <td className="px-4 py-3">
-                            <span className={`text-xs px-2 py-0.5 rounded-full font-medium capitalize ${statusColor(m.status)}`}>{m.status}</span>
+                            <span className={`text-xs px-2 py-0.5 rounded-full font-medium capitalize ${statusColor(m.status)}`}>{tv(m.status)}</span>
                           </td>
                           <td className="px-4 py-3">
                             <Link to={`/merchant-management/detail/${m.id}`} className="text-teal-600 dark:text-teal-400 hover:underline text-xs font-medium">{t("view", { ns: "translation" })}</Link>
@@ -513,20 +536,22 @@ const AdminDetail = () => {
           {/* ── Payments ── */}
           <TabPanel>
             <div className="grid grid-cols-2 md:grid-cols-2 gap-4 mb-6">
-              <SummaryCard label={t("total_paid")} value={`${totalPaid.toLocaleString()} ${payments[0]?.currency || admin.currency || "SAR"}`} color="teal" />
+              <SummaryCard label={t("total_paid")} value={totalsByCurrency(payments)} color="teal" />
               <SummaryCard label={t("portal_expiry")} value={admin.portalExpiryDate ? String(admin.portalExpiryDate).slice(0, 10) : "—"} color="blue" />
             </div>
 
             {!showRecordForm ? (
-              <div className="flex justify-end mb-4">
-                <button
-                  type="button"
-                  onClick={() => setShowRecordForm(true)}
-                  className="flex items-center gap-2 h-9 px-4 rounded-xl bg-[var(--color-teal-500)] hover:bg-[var(--color-teal-600)] text-white text-sm font-medium transition-colors"
-                >
-                  <FiPlus size={14} />{t("record_payment")}
-                </button>
-              </div>
+              <Can perm="add_admin_management">
+                <div className="flex justify-end mb-4">
+                  <button
+                    type="button"
+                    onClick={() => setShowRecordForm(true)}
+                    className="flex items-center gap-2 h-9 px-4 rounded-xl bg-[var(--color-teal-500)] hover:bg-[var(--color-teal-600)] text-white text-sm font-medium transition-colors"
+                  >
+                    <FiPlus size={14} />{t("record_payment")}
+                  </button>
+                </div>
+              </Can>
             ) : (
               <RecordPaymentForm admin={admin} onClose={() => setShowRecordForm(false)} />
             )}
@@ -575,7 +600,7 @@ const AdminDetail = () => {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
               <div className="bg-white dark:bg-white/10 rounded-2xl border border-slate-200 dark:border-white/20 p-6">
                 <h3 className="text-base font-semibold text-slate-900 dark:text-white mb-4">{t("account_info")}</h3>
-                <InfoRow label="Username" value={admin.email} />
+                <InfoRow label={i18nT("ui_username")} value={admin.email} />
                 <InfoRow label={t("status")} value={admin.status ? admin.status.charAt(0).toUpperCase() + admin.status.slice(1) : admin.status} />
                 <InfoRow label={t("created_at")} value={formatTs(admin.createdAt)} />
                 <InfoRow label={t("last_login")} value={admin.last_login ? String(admin.last_login).slice(0, 10) : "—"} />
@@ -583,17 +608,19 @@ const AdminDetail = () => {
                   <div className="mt-4 p-4 rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20">
                     <p className="text-sm text-red-700 dark:text-red-300 mb-3 flex items-center gap-2">
                       <FiLock size={14} />
-                      {t("locked_hint", { defaultValue: "This account is locked after 3 failed login attempts." })}
+                      {t("locked_hint", { defaultValue: "This account is locked after 5 failed login attempts (15 minutes)." })}
                     </p>
-                    <Button
-                      type="button"
-                      title={t("unlock_account", { defaultValue: "Unlock Account" })}
-                      icon={FiUnlock}
-                      onClick={handleUnlock}
-                      loading={unlocking}
-                      disabled={unlocking}
-                      className="!w-auto !rounded-md !bg-red-600 hover:!bg-red-700 !border-0 !text-white"
-                    />
+                    <Can perm="edit_admin_management">
+                      <Button
+                        type="button"
+                        title={t("unlock_account", { defaultValue: "Unlock Account" })}
+                        icon={FiUnlock}
+                        onClick={handleUnlock}
+                        loading={unlocking}
+                        disabled={unlocking}
+                        className="!w-auto !rounded-md !bg-red-600 hover:!bg-red-700 !border-0 !text-white"
+                      />
+                    </Can>
                   </div>
                 )}
                 {admin.openingStockImported && (
@@ -606,15 +633,17 @@ const AdminDetail = () => {
                         {t("opening_imported_on", { ns: "admin", date: String(admin.openingStockImportedAt).slice(0, 10) })}
                       </p>
                     )}
-                    <Button
-                      type="button"
-                      title={t("unlock_opening_stock", { ns: "admin" })}
-                      icon={FiUnlock}
-                      onClick={handleUnlockOpeningStock}
-                      loading={unlockingOpening}
-                      disabled={unlockingOpening}
-                      className="!w-auto !rounded-md !bg-amber-600 hover:!bg-amber-700 !border-0 !text-white"
-                    />
+                    <Can perm="edit_admin_management">
+                      <Button
+                        type="button"
+                        title={t("unlock_opening_stock", { ns: "admin" })}
+                        icon={FiUnlock}
+                        onClick={handleUnlockOpeningStock}
+                        loading={unlockingOpening}
+                        disabled={unlockingOpening}
+                        className="!w-auto !rounded-md !bg-amber-600 hover:!bg-amber-700 !border-0 !text-white"
+                      />
+                    </Can>
                   </div>
                 )}
               </div>
@@ -627,7 +656,7 @@ const AdminDetail = () => {
                     <FiUser className="text-teal-500 shrink-0" size={18} />
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-slate-900 dark:text-white">{t("login_email", { defaultValue: "Login email" })}</p>
-                      <p className="text-xs text-slate-400 break-all">{admin.email}</p>
+                      <p className="text-xs text-slate-400 break-words">{admin.email}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-3 p-3 bg-slate-50 dark:bg-white/5 rounded-xl">
@@ -639,12 +668,14 @@ const AdminDetail = () => {
                   </div>
                 </div>
                 <div className="mt-5 pt-5 border-t border-slate-100 dark:border-white/10">
-                  <Button
-                    type="button"
-                    title={t("change_password")}
-                    onClick={() => navigate(`/admin-management/edit/${id}`)}
-                    className="!rounded-md !bg-slate-100 dark:!bg-white/10 !text-slate-700 dark:!text-white !border-slate-200 dark:!border-white/20 text-sm"
-                  />
+                  <Can perm="edit_admin_management">
+                    <Button
+                      type="button"
+                      title={t("change_password")}
+                      onClick={() => navigate(`/admin-management/edit/${id}`)}
+                      className="!rounded-md !bg-slate-100 dark:!bg-white/10 !text-slate-700 dark:!text-white !border-slate-200 dark:!border-white/20 text-sm"
+                    />
+                  </Can>
                 </div>
               </div>
             </div>

@@ -30,7 +30,7 @@ const AddRole = () => {
   const saving = useSelector(showRoleSaving);
 
   const [permissions, setPermissions] = useState([]);
-  const [selStatus, setSelStatus] = useState(userRoleStatusOptions[0]);
+  const [selStatus, setSelStatus] = useState(null);
 
   const {
     register,
@@ -57,10 +57,15 @@ const AddRole = () => {
       toast.error(t("please_add_permissions"));
       return;
     }
+    if (!selStatus?.id) {
+      toast.error(t("select_status"));
+      return;
+    }
+
     const payload = {
       role_name: field.role_name.trim(),
       permissions,
-      status: selStatus?.id || "active",
+      status: selStatus.id,
     };
     try {
       if (id) await dispatch(updateRole({ id, data: payload })).unwrap();
@@ -102,9 +107,9 @@ const AddRole = () => {
               label="status"
               labelClass="text-linkText"
               data={userRoleStatusOptions}
-              selected={selStatus}
+              selected={selStatus || {}}
               setSelected={setSelStatus}
-              hideClear
+              placeholder={t("select_here")}
               classes="!h-[46px] !rounded-lg"
             />
           </div>

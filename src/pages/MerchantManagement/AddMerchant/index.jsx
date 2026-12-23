@@ -1,3 +1,4 @@
+import { localTodayIso } from "global/today";
 import { useCallback, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useDispatch, useSelector } from "react-redux";
@@ -32,7 +33,7 @@ const AddMerchant = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const { id } = useParams();
-  const isRTL = i18n.language === "ar";
+  const isRTL = i18n.dir() === "rtl";
   const isEdit = Boolean(id);
 
   const existing = useSelector(showCurrentMerchant);
@@ -42,7 +43,7 @@ const AddMerchant = () => {
   }, [dispatch, isEdit, id]);
 
   const [selStatus, setSelStatus] = useState(activeInactiveOptions[0]);
-  const [selCategory, setSelCategory] = useState(businessCategoryOptions[0]);
+  const [selCategory, setSelCategory] = useState(null);
   const [showChangePw, setShowChangePw] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   // Set at creation, then only ever moved forward via Record Payment —
@@ -76,8 +77,9 @@ const AddMerchant = () => {
   }, []);
 
   const [currencyId, setCurrencyId] = useState(null);
+  // Set once the user tries to save, so every empty required field shows its own inline error.
+  const [showReq, setShowReq] = useState(false);
   // ISO code of the picked country — drives the phone field's flag / dial code (new merchants only).
-  const [countryIso, setCountryIso] = useState(null);
   const [currencyLabel, setCurrencyLabel] = useState(null);
 
   const handleCurrencyChange = (opt) => {
@@ -162,7 +164,7 @@ const AddMerchant = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [existing, id, reset]);
 
-  const today = new Date().toISOString().split("T")[0];
+  const today = localTodayIso();
 
   const onSubmit = async (data) => {
     if (!isEdit && data.password !== data.confirm_password) {
@@ -287,7 +289,7 @@ const AddMerchant = () => {
           </div>
         </div>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+        <form onSubmit={handleSubmit(onSubmit, () => { setShowReq(true); toast.error(t("fix_highlighted", "Please fix the highlighted fields.")); setTimeout(() => document.querySelector("form [class*=\"text-red\"], form [class*=\"error\"]")?.scrollIntoView({ block: "center", behavior: "smooth" }), 50); })} className="space-y-5">
           <div className="bg-white dark:bg-white/10 dark:backdrop-blur-xl border border-slate-200 dark:border-white/20 rounded-3xl p-8 border-l-4 !border-l-[var(--color-btnPrimary)]">
             <h3 className={sectionTitle}>{t("merchant:basic_info")}</h3>
             <div className="mb-6">
@@ -312,7 +314,7 @@ const AddMerchant = () => {
               {isEdit && (
                 <FormInput label={t("merchant:code")} name="code" register={register} errors={errors} disabled />
               )}
-              <FormInput label={t("merchant:name")} name="name" register={register} errors={errors} required={t("merchant:name_required")} placeholder={t("merchant:name")} pattern={/[a-zA-Z0-9\s.'&,-]/} minLength={2} maxLength={150} />
+              <FormInput label={t("merchant:name")} name="name" register={register} errors={errors} required={t("merchant:name_required")} placeholder={t("merchant:name")} pattern={/[a-zA-Z0-9\s.'&,-]/} minLength={2} maxLength={100} />
               <FormInput
                 label={t("merchant:email")}
                 name="email"
@@ -332,13 +334,11 @@ const AddMerchant = () => {
                 errors={errors}
                 required={t("phone_number_required")}
                 defPhone={existing?.phone}
-                country={isEdit ? undefined : countryIso || undefined}
                 labelClass="text-sm font-medium text-linkText mb-1"
               />
               <CountryCitySelect
                 boxLabel
                 ns="merchant"
-                onCountryCode={setCountryIso}
                 required
                 country={countryVal}
                 city={cityVal}
@@ -346,6 +346,11 @@ const AddMerchant = () => {
               />
               <input type="hidden" {...register("country")} />
               <input type="hidden" {...register("city")} />
+              {showReq && (!countryVal || !cityVal) && (
+                <p className="col-span-full -mt-2 text-xs text-red-500">
+                  {!countryVal ? t("merchant:country_required", { defaultValue: "Country is required" }) : t("merchant:city_required", { defaultValue: "City is required" })}
+                </p>
+              )}
               <FormInput label={t("merchant:address")} name="address" register={register} errors={errors} placeholder={t("merchant:address")} pattern={/[a-zA-Z0-9\s.'-]/} minLength={5} maxLength={250} />
               <FormInput label={t("merchant:tax_number")} name="taxNumber" register={register} errors={errors} placeholder="TAX-XXXXXXX" pattern={/[A-Za-z0-9-]/} minLength={3} maxLength={50} />
               <FormInput label={t("merchant:website")} name="website" register={register} errors={errors} placeholder="https://example.com" pattern={/[a-zA-Z0-9:/.\-_?=&%]/} maxLength={200} />
@@ -367,6 +372,9 @@ const AddMerchant = () => {
                   disabled={isEdit}
                   placeholder={t("merchant:select_currency", { defaultValue: "Select currency" })}
                 />
+                {showReq && !isEdit && !currencyId && (
+                  <p className="text-xs text-red-500 mt-1">{t("merchant:currency_required", { defaultValue: "Currency is required" })}</p>
+                )}
                 {isEdit && (
                   <p className="text-xs text-slate-400 dark:text-white/40 mt-1">{t("merchant:currency_locked_hint")}</p>
                 )}
@@ -382,6 +390,9 @@ const AddMerchant = () => {
                   disabled={isEdit}
                   inputClass="!h-[46px] !rounded-lg"
                 />
+                {showReq && !isEdit && !portalExpiry && (
+                  <p className="text-xs text-red-500 mt-1">{t("merchant:portal_expiry_required", { defaultValue: "Portal expiry date is required" })}</p>
+                )}
                 {isEdit && (
                   <p className="text-xs text-slate-400 dark:text-white/40 mt-1">
                     {t("merchant:portal_expiry_locked_hint", { defaultValue: "Only changes via Record Payment (Payments tab)." })}

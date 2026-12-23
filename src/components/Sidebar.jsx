@@ -12,6 +12,7 @@ import { checkRoleAuth, hrefViewPermission } from "global/helper";
 import { logoutErp, showStatus } from "store/slices/authSlice";
 import { showUserData } from "store/slices/uniqueSlice";
 import { toast } from "react-toastify";
+import { t as i18nT } from "i18next";
 
 export default function Sidebar() {
   const location = useLocation();
@@ -32,7 +33,7 @@ export default function Sidebar() {
       // of whether the API call itself succeeded.
     }
     logOut(navigate, false);
-    toast.success("Logged out successfully.");
+    toast.success(i18nT("ui_logged_out_successfully"));
   };
 
   const openPopup = () => popup.current?.openModal();
@@ -84,7 +85,7 @@ export default function Sidebar() {
             AQ
           </span>
           <span className="text-base font-semibold font-inter text-[#020817] dark:text-white">
-            Al-Qadar Super Admin
+            {i18nT("ui_al_qadar_super_admin")}
           </span>
         </Link>
 
@@ -152,7 +153,7 @@ export default function Sidebar() {
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold font-inter text-[#020817] dark:text-white capitalize leading-tight">
-                {userData?.name || "Super Admin"}
+                {userData?.name || i18nT("ui_super_admin")}
               </p>
               <p className="text-[11px] text-mutedForeground dark:text-gray-400">
                 {userData?.email}

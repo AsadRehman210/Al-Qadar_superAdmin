@@ -13,6 +13,9 @@ import ActionPopup from "components/ActionPopup";
 import Table from "components/Table";
 import { rows } from "global/constant";
 import { activateMerchantErp, deactivateMerchantErp } from "store/slices/merchantSlice";
+import Can from "components/Can";
+import { t as i18nT } from "i18next";
+import { tv } from "global/translateValue";
 
 const MerchantsTable = ({ data, loading, page = 1, setPage, selRows, setSelRows, totalPages, onStatusChanged }) => {
   const { t } = useTranslation();
@@ -67,9 +70,9 @@ const MerchantsTable = ({ data, loading, page = 1, setPage, selRows, setSelRows,
               {list.map((row) => (
                 <tr key={row.id} className="transition-colors border-b border-slate-100 dark:border-white/5 hover:bg-teal-50 dark:hover:bg-teal-500/10 last:[&_td]:border-b-0">
                   <td className="px-4 py-4 align-middle pl-6 font-mono text-xs font-semibold text-slate-500">{row.code}</td>
-                  <td className="px-4 py-4 align-middle">
-                    <div className="font-medium text-slate-900 dark:text-white">{row.name}</div>
-                    <div className="text-xs text-slate-400">{row.email}</div>
+                  <td className="px-4 py-4 align-middle max-w-[280px]">
+                    <div className="font-medium text-slate-900 dark:text-white truncate" title={row.name}>{row.name}</div>
+                    <div className="text-xs text-slate-400 truncate" title={row.email}>{row.email}</div>
                   </td>
                   <td className="px-4 py-4 align-middle">
                     <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-white/70">
@@ -80,13 +83,13 @@ const MerchantsTable = ({ data, loading, page = 1, setPage, selRows, setSelRows,
                     {row.adminId ? (
                       <span className="text-teal-600 dark:text-teal-400 font-medium">{row.adminName || row.adminId}</span>
                     ) : (
-                      <span className="text-slate-400 italic">Superadmin</span>
+                      <span className="text-slate-400 italic">{i18nT("ui_superadmin")}</span>
                     )}
                   </td>
                   <td className="px-4 py-4 align-middle">
                     <div className="flex items-center gap-1.5">
                       <span className={`px-2 py-0.5 rounded-full text-xs font-semibold capitalize ${row.status === "active" ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>
-                        {row.status}
+                        {tv(row.status)}
                       </span>
                       {row.isLocked && (
                         <span title={t("merchant:locked", { defaultValue: "Locked" })} className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-red-100 text-red-600 dark:bg-red-500/20 dark:text-red-300">
@@ -104,20 +107,24 @@ const MerchantsTable = ({ data, loading, page = 1, setPage, selRows, setSelRows,
                       >
                         <AiOutlineEye className="h-4 w-4" />
                       </button>
-                      <button
-                        onClick={() => navigate(`/merchant-management/edit/${row.id}`)}
-                        className="text-slate-500 dark:text-white/80 transition-all hover:text-teal-600 dark:hover:text-teal-300"
-                        title={t("edit")}
-                      >
-                        <AiOutlineEdit className="h-4 w-4" />
-                      </button>
-                      <button
-                        onClick={() => openToggle(row)}
-                        className={`transition-all ${row.status === "active" ? "text-slate-500 dark:text-white/80 hover:text-red-600 dark:hover:text-red-400" : "text-slate-500 dark:text-white/80 hover:text-emerald-600 dark:hover:text-emerald-400"}`}
-                        title={row.status === "active" ? t("merchant:deactivate", { defaultValue: "Deactivate" }) : t("merchant:activate", { defaultValue: "Activate" })}
-                      >
-                        <FiPower className="h-4 w-4" />
-                      </button>
+                      <Can perm="edit_merchant_management">
+                        <button
+                          onClick={() => navigate(`/merchant-management/edit/${row.id}`)}
+                          className="text-slate-500 dark:text-white/80 transition-all hover:text-teal-600 dark:hover:text-teal-300"
+                          title={t("edit")}
+                        >
+                          <AiOutlineEdit className="h-4 w-4" />
+                        </button>
+                      </Can>
+                      <Can perm="edit_merchant_management">
+                        <button
+                          onClick={() => openToggle(row)}
+                          className={`transition-all ${row.status === "active" ? "text-slate-500 dark:text-white/80 hover:text-red-600 dark:hover:text-red-400" : "text-slate-500 dark:text-white/80 hover:text-emerald-600 dark:hover:text-emerald-400"}`}
+                          title={row.status === "active" ? t("merchant:deactivate", { defaultValue: "Deactivate" }) : t("merchant:activate", { defaultValue: "Activate" })}
+                        >
+                          <FiPower className="h-4 w-4" />
+                        </button>
+                      </Can>
                     </div>
                   </td>
                 </tr>

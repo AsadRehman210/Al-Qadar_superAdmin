@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import { ErrorBoundary } from "react-error-boundary";
 import ErrorPage from "components/ErrorPage";
 import NotFound from "components/NotFound";
@@ -60,6 +61,12 @@ function Router() {
   const dispatch = useDispatch();
   const token = useSelector(showToken);
   const sessionRefreshed = useRef(false);
+
+  useEffect(() => {
+    // restore the chosen language after a reload
+    const lng = localStorage.getItem("lng");
+    if (lng === "ar" || lng === "ur") i18n.changeLanguage(lng);
+  }, []);
 
   useEffect(() => {
     setupErpInterceptors(navigate);

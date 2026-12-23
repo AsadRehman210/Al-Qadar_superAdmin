@@ -1,3 +1,5 @@
+import { tv } from "global/translateValue";
+import i18nLng from "i18next";
 import { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
@@ -8,12 +10,16 @@ import { erpUrls } from "global/config";
 import { checkRoleAuth } from "global/helper";
 import { alqadar_role_ids } from "global/alqadarRoles";
 import Button from "components/Button";
+import { t as i18nT } from "i18next";
 
 // Super admin Dashboard — real platform numbers from GET /platform/dashboard.
 const { add_admin_management, add_merchant_management, view_admin_management, view_merchant_management } = alqadar_role_ids;
 
 const panel = "bg-white dark:bg-white/10 dark:backdrop-blur-xl border border-slate-200 dark:border-white/20 rounded-3xl p-6";
 const fmt = (n) => Number(n || 0).toLocaleString();
+// Very large totals switch to compact notation (1.2T) so a card never breaks a
+// number mid-digit; the full value stays available as the hover title.
+const fmtBig = (n) => (Math.abs(Number(n || 0)) >= 1e12 ? Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 2 }).format(Number(n)) : fmt(n));
 const cap = (v) => (v ? String(v).charAt(0).toUpperCase() + String(v).slice(1) : v);
 const day = (d) => (d ? String(d).slice(0, 10) : "—");
 
@@ -40,7 +46,7 @@ const StatCard = ({ label, value, sub, color, onClick }) => (
 
 const monthLabel = (ym) => {
   const [y, m] = String(ym).split("-").map(Number);
-  return new Date(Date.UTC(y, (m || 1) - 1, 1)).toLocaleDateString(undefined, { month: "short", timeZone: "UTC" });
+  return new Date(Date.UTC(y, (m || 1) - 1, 1)).toLocaleDateString((["ar", "ur"].includes(i18nLng.language) ? `${i18nLng.language}-u-nu-latn` : undefined), { month: "short", timeZone: "UTC" });
 };
 
 // Small dependency-free bar chart: one column per month, stacked segments.
@@ -94,11 +100,11 @@ const MoneyList = ({ title, rows }) => (
     {rows?.length ? (
       rows.map((r) => (
         <div key={r.currency} className="mb-2 last:mb-0">
-          <p className="text-2xl font-bold tabular-nums text-slate-900 dark:text-white">
-            {fmt(r.total)} {r.currency}
+          <p className="text-2xl font-bold tabular-nums text-slate-900 dark:text-white break-words" title={`${fmt(r.total)} ${r.currency}`}>
+            {fmtBig(r.total)} {r.currency}
           </p>
-          <p className="text-xs text-slate-500 dark:text-white/50">
-            Admins {fmt(r.admin)} · Direct merchants {fmt(r.directMerchant)}
+          <p className="text-xs text-slate-500 dark:text-white/50 break-words" title={`Admins ${fmt(r.admin)} · Direct merchants ${fmt(r.directMerchant)}`}>
+            {i18nT("ui_admins")} {fmtBig(r.admin)} {i18nT("ui_direct_merchants")} {fmtBig(r.directMerchant)}
           </p>
         </div>
       ))
@@ -135,8 +141,8 @@ const Dashboard = () => {
     <div className="relative min-h-[60vh]">
       <div className="mb-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4 dark:text-white">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Welcome back, {userData?.name?.split(" ")[0] || "Super Admin"}</h1>
-          <p className="text-mutedForeground">Platform-wide overview across every Admin and Merchant.</p>
+          <h1 className="text-3xl font-bold tracking-tight">{i18nT("ui_welcome_back")} {userData?.name?.split(" ")[0] || i18nT("ui_super_admin")}</h1>
+          <p className="text-mutedForeground">{i18nT("ui_platform_wide_overview_across_every_admin_and_merchant")}</p>
         </div>
         <div className="flex gap-2">
           {checkRoleAuth(add_admin_management) && (
@@ -144,7 +150,7 @@ const Dashboard = () => {
               className="!w-auto !rounded-lg !h-11 !px-5 !border-0 !text-white !bg-gradient-to-br !from-teal-500 !to-teal-600 hover:!from-teal-600 hover:!to-teal-700"
               onClick={() => navigate("/admin-management/add")}
               type="button"
-              title="Add Admin"
+              title={i18nT("ui_add_admin")}
               icon={IoAdd}
               btn="primary"
               iconClass="h-4 w-4 text-white"
@@ -155,7 +161,7 @@ const Dashboard = () => {
               className="!w-auto !rounded-lg !h-11 !px-5 !border !border-teal-500 !text-teal-600 dark:!text-teal-300 !bg-transparent"
               onClick={() => navigate("/merchant-management/add")}
               type="button"
-              title="Add Merchant"
+              title={i18nT("ui_add_merchant")}
               icon={IoAdd}
               iconClass="h-4 w-4"
             />
@@ -175,22 +181,22 @@ const Dashboard = () => {
         <>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
             <StatCard
-              label="Admins"
+              label={i18nT("ui_admins")}
               value={fmt(data.admins.total)}
               sub={`${fmt(data.admins.active)} active`}
               color="teal"
               onClick={canAdmins ? () => navigate("/admin-management") : undefined}
             />
             <StatCard
-              label="Merchants"
+              label={i18nT("ui_merchants")}
               value={fmt(data.merchants.total)}
               sub={`${fmt(data.merchants.active)} active · ${fmt(data.merchants.underAdmins)} under admins`}
               color="blue"
               onClick={canMerchants ? () => navigate("/merchant-management") : undefined}
             />
-            <StatCard label="Superadmin's own merchants" value={fmt(data.merchants.direct)} color="purple" />
+            <StatCard label={i18nT("ui_superadmin_s_own_merchants")} value={fmt(data.merchants.direct)} color="purple" />
             <StatCard
-              label="Setup pending"
+              label={i18nT("ui_setup_pending")}
               value={fmt(data.setupPending)}
               sub="Accounts that haven't finished first-login setup"
               color="amber"
@@ -198,15 +204,15 @@ const Dashboard = () => {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-6">
-            <MoneyList title="Collected this month" rows={data.collected.thisMonth} />
-            <MoneyList title="Collected this year" rows={data.collected.thisYear} />
+            <MoneyList title={i18nT("ui_collected_this_month")} rows={data.collected.thisMonth} />
+            <MoneyList title={i18nT("ui_collected_this_year")} rows={data.collected.thisYear} />
             <div className={panel}>
-              <p className="text-xs text-slate-500 dark:text-white/60 mb-2">Portal expiry</p>
+              <p className="text-xs text-slate-500 dark:text-white/60 mb-2">{i18nT("ui_portal_expiry")}</p>
               <p className="text-2xl font-bold tabular-nums text-amber-600 dark:text-amber-300">{fmt(data.portals.expiringIn30Days)}</p>
-              <p className="text-xs text-slate-500 dark:text-white/50 mb-2">expiring in the next 30 days</p>
+              <p className="text-xs text-slate-500 dark:text-white/50 mb-2">{i18nT("ui_expiring_in_the_next_30_days")}</p>
               <p className="text-2xl font-bold tabular-nums text-red-600 dark:text-red-300">{fmt(data.portals.expired)}</p>
               <p className="text-xs text-slate-500 dark:text-white/50">
-                expired or no expiry date — can&apos;t log in
+                {i18nT("ui_expired_or_no_expiry_date_can_t_log_in")}
                 {data.portals.noExpiry ? ` (${fmt(data.portals.noExpiry)} with no date)` : ""}
               </p>
             </div>
@@ -215,7 +221,7 @@ const Dashboard = () => {
           {Array.isArray(data.trend) && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-6">
               <BarTrend
-                title="New accounts (12 months)"
+                title={i18nT("ui_new_accounts_12_months")}
                 data={data.trend.map((t) => ({ month: t.month, admins: t.newAdmins, merchants: t.newMerchants }))}
                 series={[
                   { key: "admins", label: "Admins", color: "bg-teal-500" },
@@ -239,36 +245,36 @@ const Dashboard = () => {
           )}
 
           <TenantTable
-            title="Expired or expiring portals"
+            title={i18nT("ui_expired_or_expiring_portals")}
             rows={data.expiring}
             empty="No portal is expired or expires in the next 30 days."
             linkOf={tenantLink}
             navigate={navigate}
-            columns={["Code", "Name", "Type", "Admin", "Expiry"]}
-            cell={(r) => [r.code, r.name, r.role === "admin" ? "Admin" : "Merchant", r.role === "admin" ? "—" : r.adminName || "Superadmin", r.portalExpiryDate ? day(r.portalExpiryDate) : "Not set"]}
+            columns={["Code", "Name", "Type", "Admin", "Expiry"].map(tv)}
+            cell={(r) => [r.code, r.name, r.role === "admin" ? "Admin" : "Merchant", r.role === "admin" ? "—" : r.adminName || tv("Superadmin"), r.portalExpiryDate ? day(r.portalExpiryDate) : "Not set"]}
             expiry
           />
 
           <div className="grid grid-cols-1 2xl:grid-cols-2 gap-x-5">
             <TenantTable
-              title="Recently created merchants"
+              title={i18nT("ui_recently_created_merchants")}
               rows={data.recentMerchants}
               empty="No merchants yet."
               linkOf={tenantLink}
               navigate={navigate}
               viewAll={canMerchants ? "/merchant-management" : null}
-              columns={["Code", "Name", "Admin", "Setup", "Status"]}
-              cell={(r) => [r.code, r.name, r.adminName || "Superadmin", r.setupCompleted ? "Done" : "Pending", cap(r.status)]}
+              columns={["Code", "Name", "Admin", "Setup", "Status"].map(tv)}
+              cell={(r) => [r.code, r.name, r.adminName || tv("Superadmin"), tv(r.setupCompleted ? "Done" : "Pending"), tv(cap(r.status))]}
             />
             <TenantTable
-              title="Recently created admins"
+              title={i18nT("ui_recently_created_admins")}
               rows={data.recentAdmins}
               empty="No admins yet."
               linkOf={tenantLink}
               navigate={navigate}
               viewAll={canAdmins ? "/admin-management" : null}
-              columns={["Code", "Name", "Company", "Setup", "Status"]}
-              cell={(r) => [r.code, r.name, r.companyName || "—", r.setupCompleted ? "Done" : "Pending", cap(r.status)]}
+              columns={["Code", "Name", "Company", "Setup", "Status"].map(tv)}
+              cell={(r) => [r.code, r.name, r.companyName || "—", tv(r.setupCompleted ? "Done" : "Pending"), tv(cap(r.status))]}
             />
           </div>
         </>
@@ -285,7 +291,7 @@ const TenantTable = ({ title, rows, empty, linkOf, navigate, viewAll, columns, c
         <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{title}</h3>
         {viewAll && (
           <button type="button" onClick={() => navigate(viewAll)} className="text-sm text-teal-600 dark:text-teal-400 hover:underline font-medium">
-            View all
+            {i18nT("ui_view_all")}
           </button>
         )}
       </div>

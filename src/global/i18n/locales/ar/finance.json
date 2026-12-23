@@ -376,5 +376,10 @@
   "txhint_loan_repaid": "يخفّض 2300 قرض بنكي مستحق (لا يتجاوز المتبقي من القرض).",
   "tx_loan_interest": "فوائد قرض مدفوعة",
   "txhint_loan_interest": "يُسجَّل في 5360 مصروف فوائد القروض.",
-  "ye_drawings": "مسحوبات المالك"
+  "ye_drawings": "مسحوبات المالك",
+  "reason_placeholder": "اكتب السبب هنا",
+  "err_select_account_type": "يرجى اختيار نوع الحساب.",
+  "err_select_entry_type": "يرجى اختيار نوع القيد.",
+  "expense_account": "حساب المصروفات",
+  "revenue_account": "حساب الإيرادات"
 }

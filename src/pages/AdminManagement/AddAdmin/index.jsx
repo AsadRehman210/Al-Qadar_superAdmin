@@ -1,3 +1,4 @@
+import { localTodayIso } from "global/today";
 import { useCallback, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useDispatch, useSelector } from "react-redux";
@@ -30,7 +31,7 @@ const AddAdmin = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const { id } = useParams();
-  const isRTL = i18n.language === "ar";
+  const isRTL = i18n.dir() === "rtl";
   const isEdit = Boolean(id);
 
   const existing = useSelector(showAdminById(id));
@@ -68,8 +69,9 @@ const AddAdmin = () => {
   // same cascading-picker pattern as country/city below, not a plain
   // SelectDropdown fed by a one-shot fetch.
   const [currencyId, setCurrencyId] = useState(null);
+  // Set once the user tries to save, so every empty required field shows its own inline error.
+  const [showReq, setShowReq] = useState(false);
   // ISO code of the picked country — drives the phone field's flag / dial code (new admins only).
-  const [countryIso, setCountryIso] = useState(null);
   const [currencyLabel, setCurrencyLabel] = useState(null);
 
   const handleCurrencyChange = (opt) => {
@@ -137,7 +139,7 @@ const AddAdmin = () => {
     };
   }, [existing]);
 
-  const today = new Date().toISOString().split("T")[0];
+  const today = localTodayIso();
 
   const onSubmit = async (data) => {
     if (!isEdit && data.password !== data.confirm_password) {
@@ -255,7 +257,7 @@ const AddAdmin = () => {
           </div>
         </div>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-0">
+        <form onSubmit={handleSubmit(onSubmit, () => { setShowReq(true); toast.error(t("fix_highlighted", "Please fix the highlighted fields.")); setTimeout(() => document.querySelector("form [class*=\"text-red\"], form [class*=\"error\"]")?.scrollIntoView({ block: "center", behavior: "smooth" }), 50); })} className="space-y-0">
           <div className="bg-white dark:bg-white/10 dark:backdrop-blur-xl border border-slate-200 dark:border-white/20 rounded-3xl p-8 border-l-4 !border-l-[var(--color-btnPrimary)] mb-5">
             <h3 className={sectionTitle}>{t("admin:basic_info")}</h3>
             <div className="mb-6">
@@ -280,7 +282,7 @@ const AddAdmin = () => {
               {isEdit && (
                 <FormInput label={t("admin:code")} name="code" register={register} errors={errors} disabled />
               )}
-              <FormInput label={t("admin:name")} name="name" register={register} errors={errors} required={t("admin:name_required")} placeholder={t("admin:name")} pattern={/[a-zA-Z0-9\s.'&,-]/} minLength={2} maxLength={150} />
+              <FormInput label={t("admin:name")} name="name" register={register} errors={errors} required={t("admin:name_required")} placeholder={t("admin:name")} pattern={/[a-zA-Z0-9\s.'&,-]/} minLength={2} maxLength={100} />
               <FormInput
                 label={t("admin:email")}
                 name="email"
@@ -300,14 +302,12 @@ const AddAdmin = () => {
                 errors={errors}
                 required={t("phone_number_required")}
                 defPhone={existing?.phone}
-                country={isEdit ? undefined : countryIso || undefined}
                 labelClass="text-sm font-medium text-linkText mb-1"
               />
               <FormInput label={t("admin:company")} name="companyName" register={register} errors={errors} placeholder={t("admin:company")} pattern={/[a-zA-Z0-9\s.'&,-]/} minLength={2} maxLength={150} />
               <CountryCitySelect
                 boxLabel
                 ns="admin"
-                onCountryCode={setCountryIso}
                 required
                 country={countryVal}
                 city={cityVal}
@@ -315,6 +315,11 @@ const AddAdmin = () => {
               />
               <input type="hidden" {...register("country")} />
               <input type="hidden" {...register("city")} />
+              {showReq && (!countryVal || !cityVal) && (
+                <p className="col-span-full -mt-2 text-xs text-red-500">
+                  {!countryVal ? t("admin:country_required", { defaultValue: "Country is required" }) : t("admin:city_required", { defaultValue: "City is required" })}
+                </p>
+              )}
               <FormInput label={t("admin:address")} name="address" register={register} errors={errors} placeholder={t("admin:address")} pattern={/[a-zA-Z0-9\s.'-]/} minLength={5} maxLength={250} />
               <FormInput label={t("admin:tax_number", { defaultValue: "Tax Number" })} name="taxNumber" register={register} errors={errors} placeholder="TAX-XXXXXXX" pattern={/[A-Za-z0-9-]/} minLength={3} maxLength={50} />
               <FormInput label={t("admin:website", { defaultValue: "Website" })} name="website" register={register} errors={errors} placeholder="https://example.com" pattern={/[a-zA-Z0-9:/.\-_?=&%]/} maxLength={200} />
@@ -339,6 +344,9 @@ const AddAdmin = () => {
                   disabled={isEdit}
                   placeholder={t("admin:select_currency", { defaultValue: "Select currency" })}
                 />
+                {showReq && !isEdit && !currencyId && (
+                  <p className="text-xs text-red-500 mt-1">{t("admin:currency_required", { defaultValue: "Currency is required" })}</p>
+                )}
                 {isEdit && (
                   <p className="text-xs text-slate-400 dark:text-white/40 mt-1">
                     {t("admin:currency_locked_hint", { defaultValue: "Currency can't be changed after creation." })}
@@ -356,6 +364,9 @@ const AddAdmin = () => {
                   disabled={isEdit}
                   inputClass="!h-[46px] !rounded-lg"
                 />
+                {showReq && !isEdit && !portalExpiry && (
+                  <p className="text-xs text-red-500 mt-1">{t("admin:portal_expiry_required", { defaultValue: "Portal expiry date is required" })}</p>
+                )}
                 {isEdit && (
                   <p className="text-xs text-slate-400 dark:text-white/40 mt-1">
                     {t("admin:portal_expiry_locked_hint", { defaultValue: "Only changes via Record Payment (Payments tab)." })}

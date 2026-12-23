@@ -1,4 +1,5 @@
-﻿import { useEffect, useMemo, useRef, useState } from "react";
+﻿import { localTodayIso } from "global/today";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate, useParams, Link } from "react-router";
 import { useTranslation } from "react-i18next";
@@ -32,6 +33,9 @@ import {
   showMerchantPaymentHistory,
   clearMerchantPaymentHistory,
 } from "store/slices/merchantSlice";
+import Can from "components/Can";
+import { t as i18nT } from "i18next";
+import { tv } from "global/translateValue";
 
 const formatTs = (iso) => {
   if (!iso) return "—";
@@ -51,7 +55,7 @@ const statusColor = (s) => {
 const InfoRow = ({ label, value }) => (
   <div className="flex flex-col sm:flex-row sm:items-start gap-1 py-3 border-b border-slate-100 dark:border-white/10 last:border-0 min-w-0">
     <span className="text-sm text-slate-500 dark:text-white/50 sm:w-44 shrink-0">{label}</span>
-    <span className="text-sm font-medium text-slate-900 dark:text-white min-w-0 flex-1 break-all">{value || "—"}</span>
+    <span className="text-sm font-medium text-slate-900 dark:text-white min-w-0 flex-1 break-words">{value || "—"}</span>
   </div>
 );
 
@@ -112,15 +116,27 @@ const addMonths = (dateStr, months) => {
 // early would silently cut the access already paid for.
 const extendFrom = (paymentDate, currentExpiry) => (currentExpiry && currentExpiry > paymentDate ? currentExpiry : paymentDate);
 
+// The ledger can mix currencies (platform vs. Admin recordings), so each one is
+// totalled on its own instead of being added together.
+const totalsByCurrency = (payments) => {
+  if (!payments.length) return `0 ${tenantCurrency()}`;
+  const totals = {};
+  payments.forEach((p) => {
+    const c = p.currency || tenantCurrency();
+    totals[c] = (totals[c] || 0) + Number(p.amount || 0);
+  });
+  return Object.entries(totals).map(([c, v]) => `${v.toLocaleString()} ${c}`).join(" + ");
+};
+
 const RecordPaymentForm = ({ merchant, onClose }) => {
   const { t } = useTranslation("merchant");
   const dispatch = useDispatch();
   const currentExpiry = merchant.portalExpiryDate ? String(merchant.portalExpiryDate).slice(0, 10) : "";
-  const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
-  const [expiryDate, setExpiryDate] = useState(() => addMonths(extendFrom(new Date().toISOString().split("T")[0], currentExpiry), 1));
+  const [date, setDate] = useState(localTodayIso());
+  const [expiryDate, setExpiryDate] = useState(() => addMonths(extendFrom(localTodayIso(), currentExpiry), 1));
   const [expiryTouched, setExpiryTouched] = useState(false);
   const [amount, setAmount] = useState(0);
-  const [selMethod, setSelMethod] = useState(billingPaymentMethodOptions[0]);
+  const [selMethod, setSelMethod] = useState(null);
   // Platform Bank/Cash account that receives the money (empty = chosen from the method).
   const [selDeposit, setSelDeposit] = useState(null);
   const depositLoader = useMemo(() => loadBankAccounts({ status: "Active" }), []);
@@ -140,7 +156,7 @@ const RecordPaymentForm = ({ merchant, onClose }) => {
     setExpiryTouched(true);
   };
 
-  const today = new Date().toISOString().split("T")[0];
+  const today = localTodayIso();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -150,6 +166,10 @@ const RecordPaymentForm = ({ merchant, onClose }) => {
     }
     if (!(Number(amount) > 0)) {
       toast.error(t("amount_positive", { defaultValue: "Amount must be greater than 0." }));
+      return;
+    }
+    if (!selMethod?.id) {
+      toast.error(t("select_payment_method", "Please select a payment method."));
       return;
     }
     if (
@@ -222,7 +242,7 @@ const RecordPaymentForm = ({ merchant, onClose }) => {
           labelClass="!text-xs font-medium text-slate-600 dark:text-white/60"
           type="number"
           decimal
-          decimalPlaces={3}
+          decimalPlaces={2}
           required
           min={0.01}
           maxLength={10}
@@ -235,8 +255,8 @@ const RecordPaymentForm = ({ merchant, onClose }) => {
           labelClass="!text-xs font-medium text-slate-600 dark:text-white/60"
           required
           data={billingPaymentMethodOptions}
-          selected={selMethod}
-          setSelected={setSelMethod}
+          selected={selMethod || {}}
+          setSelected={(o) => setSelMethod(o?.id ? o : null)}
           hideClear
           classes="!h-[40px] !rounded-lg"
         />
@@ -266,12 +286,12 @@ const RecordPaymentForm = ({ merchant, onClose }) => {
           labelClass="!text-xs font-medium text-slate-600 dark:text-white/60"
           value={notes}
           onValueChange={setNotes}
-          placeholder="Optional notes..."
+          placeholder={i18nT("ui_optional_notes")}
           inputClass="!h-10 !rounded-lg"
         />
         <div className="flex items-end gap-2">
-          <button type="submit" disabled={submitting} className="h-10 px-5 rounded-lg bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white text-sm font-medium transition-colors">{t("record_payment")}</button>
-          <button type="button" onClick={onClose} className="h-10 px-4 rounded-lg bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-white text-sm font-medium">{t("cancel", { ns: "translation" })}</button>
+          <button type="submit" disabled={submitting} className="h-10 px-5 whitespace-nowrap rounded-lg bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white text-sm font-medium transition-colors">{t("record_payment")}</button>
+          <button type="button" onClick={onClose} className="h-10 px-4 whitespace-nowrap rounded-lg bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-white text-sm font-medium">{t("cancel", { ns: "translation" })}</button>
         </div>
       </form>
     </div>
@@ -283,7 +303,7 @@ const MerchantDetail = () => {
   const navigate    = useNavigate();
   const dispatch    = useDispatch();
   const { id }      = useParams();
-  const isRTL       = i18n.language === "ar";
+  const isRTL       = i18n.dir() === "rtl";
 
   const merchant = useSelector(showCurrentMerchant);
   const loading = useSelector(showMerchantLoading);
@@ -356,12 +376,11 @@ const MerchantDetail = () => {
       <div className="flex flex-col items-center justify-center min-h-[40vh] gap-4">
         <FiAlertCircle size={48} className="text-red-400" />
         <p className="text-lg font-medium text-slate-600 dark:text-white/60">{t("not_found")}</p>
-        <Button type="button" title="Back" onClick={() => navigate("/merchant-management")} btn="primary" />
+        <Button type="button" title={i18nT("ui_back")} onClick={() => navigate("/merchant-management")} btn="primary" />
       </div>
     );
   }
 
-  const totalPaid = merchant.paidAmount || 0;
 
   const tabCls = ({ selected }) =>
     `px-4 py-2.5 text-sm font-medium rounded-xl transition-all outline-none flex items-center gap-2 ${
@@ -384,7 +403,7 @@ const MerchantDetail = () => {
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-3 mb-1">
             <h1 className="text-3xl font-bold tracking-tight">{merchant.name}</h1>
-            <span className={`text-xs px-2.5 py-1 rounded-full font-medium capitalize ${statusColor(merchant.status)}`}>{merchant.status}</span>
+            <span className={`text-xs px-2.5 py-1 rounded-full font-medium capitalize ${statusColor(merchant.status)}`}>{tv(merchant.status)}</span>
             {merchant.isLocked && (
               <span className="text-xs px-2.5 py-1 rounded-full font-medium bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-300 flex items-center gap-1">
                 <FiLock size={11} />{t("locked", { defaultValue: "Locked" })}
@@ -394,23 +413,27 @@ const MerchantDetail = () => {
           <p className="text-slate-500 dark:text-white/50 text-sm">{merchant.code} · {merchant.businessCategory || "—"} · {merchant.email}</p>
         </div>
         <div className="flex gap-2">
-          <Button
-            type="button"
-            title={merchant.status === "active" ? t("deactivate") : t("activate")}
-            icon={FiPower}
-            onClick={() => togglePopup.current?.openModal(merchant)}
-            loading={toggling}
-            disabled={toggling}
-            className={`!rounded-md !border ${merchant.status === "active" ? "!bg-white dark:!bg-white/10 !text-red-600 dark:!text-red-400 !border-red-200 dark:!border-red-500/30" : "!bg-white dark:!bg-white/10 !text-emerald-600 dark:!text-emerald-400 !border-emerald-200 dark:!border-emerald-500/30"}`}
-          />
-          <Button
-            type="button"
-            title={t("edit_merchant")}
-            icon={FiEdit2}
-            onClick={() => navigate(`/merchant-management/edit/${id}`)}
-            btn="primary"
-            className="!rounded-md !bg-[var(--color-teal-500)] hover:!bg-[var(--color-teal-600)] !border-0"
-          />
+          <Can perm="edit_merchant_management">
+            <Button
+              type="button"
+              title={merchant.status === "active" ? t("deactivate") : t("activate")}
+              icon={FiPower}
+              onClick={() => togglePopup.current?.openModal(merchant)}
+              loading={toggling}
+              disabled={toggling}
+              className={`!rounded-md !border ${merchant.status === "active" ? "!bg-white dark:!bg-white/10 !text-red-600 dark:!text-red-400 !border-red-200 dark:!border-red-500/30" : "!bg-white dark:!bg-white/10 !text-emerald-600 dark:!text-emerald-400 !border-emerald-200 dark:!border-emerald-500/30"}`}
+            />
+          </Can>
+          <Can perm="edit_merchant_management">
+            <Button
+              type="button"
+              title={t("edit_merchant")}
+              icon={FiEdit2}
+              onClick={() => navigate(`/merchant-management/edit/${id}`)}
+              btn="primary"
+              className="!rounded-md !bg-[var(--color-teal-500)] hover:!bg-[var(--color-teal-600)] !border-0"
+            />
+          </Can>
         </div>
       </div>
 
@@ -426,7 +449,7 @@ const MerchantDetail = () => {
           {/* ── TAB 1: Overview ── */}
           <TabPanel>
             <div className="grid grid-cols-2 md:grid-cols-2 gap-4 mb-6">
-              <SummaryCard label={t("total_paid")} value={`${totalPaid.toLocaleString()} ${payments[0]?.currency || merchant.currency || "SAR"}`} color="teal" />
+              <SummaryCard label={t("total_paid")} value={totalsByCurrency(payments)} color="teal" />
               <SummaryCard label={t("payment_expiry")} value={merchant.portalExpiryDate ? String(merchant.portalExpiryDate).slice(0, 10) : "—"} color="blue" />
             </div>
 
@@ -496,20 +519,22 @@ const MerchantDetail = () => {
           {/* ── TAB 2: Payments ── */}
           <TabPanel>
             <div className="grid grid-cols-2 md:grid-cols-2 gap-4 mb-6">
-              <SummaryCard label={t("total_paid")} value={`${totalPaid.toLocaleString()} ${payments[0]?.currency || merchant.currency || "SAR"}`} color="teal" />
+              <SummaryCard label={t("total_paid")} value={totalsByCurrency(payments)} color="teal" />
               <SummaryCard label={t("payment_expiry")} value={merchant.portalExpiryDate ? String(merchant.portalExpiryDate).slice(0, 10) : "—"} color="blue" />
             </div>
 
             {!showRecordForm ? (
-              <div className="flex justify-end mb-4">
-                <button
-                  type="button"
-                  onClick={() => setShowRecordForm(true)}
-                  className="flex items-center gap-2 h-9 px-4 rounded-xl bg-[var(--color-teal-500)] hover:bg-[var(--color-teal-600)] text-white text-sm font-medium transition-colors"
-                >
-                  <FiPlus size={14} />{t("record_payment")}
-                </button>
-              </div>
+              <Can perm="add_merchant_management">
+                <div className="flex justify-end mb-4">
+                  <button
+                    type="button"
+                    onClick={() => setShowRecordForm(true)}
+                    className="flex items-center gap-2 h-9 px-4 rounded-xl bg-[var(--color-teal-500)] hover:bg-[var(--color-teal-600)] text-white text-sm font-medium transition-colors"
+                  >
+                    <FiPlus size={14} />{t("record_payment")}
+                  </button>
+                </div>
+              </Can>
             ) : (
               <RecordPaymentForm merchant={merchant} onClose={() => setShowRecordForm(false)} />
             )}
@@ -559,7 +584,7 @@ const MerchantDetail = () => {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
               <div className="bg-white dark:bg-white/10 rounded-2xl border border-slate-200 dark:border-white/20 p-6">
                 <h3 className="text-base font-semibold text-slate-900 dark:text-white mb-4">{t("account_info")}</h3>
-                <InfoRow label="Username" value={merchant.email} />
+                <InfoRow label={i18nT("ui_username")} value={merchant.email} />
                 <InfoRow label={t("status")} value={merchant.status ? merchant.status.charAt(0).toUpperCase() + merchant.status.slice(1) : merchant.status} />
                 <InfoRow label={t("created_at")} value={formatTs(merchant.createdAt)} />
                 <InfoRow label={t("last_login")} value={merchant.last_login ? String(merchant.last_login).slice(0, 10) : "—"} />
@@ -568,17 +593,19 @@ const MerchantDetail = () => {
                   <div className="mt-4 p-4 rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20">
                     <p className="text-sm text-red-700 dark:text-red-300 mb-3 flex items-center gap-2">
                       <FiLock size={14} />
-                      {t("locked_hint", { defaultValue: "This account is locked after 3 failed login attempts." })}
+                      {t("locked_hint", { defaultValue: "This account is locked after 5 failed login attempts (15 minutes)." })}
                     </p>
-                    <Button
-                      type="button"
-                      title={t("unlock_account", { defaultValue: "Unlock Account" })}
-                      icon={FiUnlock}
-                      onClick={handleUnlock}
-                      loading={unlocking}
-                      disabled={unlocking}
-                      className="!w-auto !rounded-md !bg-red-600 hover:!bg-red-700 !border-0 !text-white"
-                    />
+                    <Can perm="edit_merchant_management">
+                      <Button
+                        type="button"
+                        title={t("unlock_account", { defaultValue: "Unlock Account" })}
+                        icon={FiUnlock}
+                        onClick={handleUnlock}
+                        loading={unlocking}
+                        disabled={unlocking}
+                        className="!w-auto !rounded-md !bg-red-600 hover:!bg-red-700 !border-0 !text-white"
+                      />
+                    </Can>
                   </div>
                 )}
                 {merchant.openingStockImported && (
@@ -591,15 +618,17 @@ const MerchantDetail = () => {
                         {t("opening_imported_on", { ns: "merchant", date: String(merchant.openingStockImportedAt).slice(0, 10) })}
                       </p>
                     )}
-                    <Button
-                      type="button"
-                      title={t("unlock_opening_stock", { ns: "merchant" })}
-                      icon={FiUnlock}
-                      onClick={handleUnlockOpeningStock}
-                      loading={unlockingOpening}
-                      disabled={unlockingOpening}
-                      className="!w-auto !rounded-md !bg-amber-600 hover:!bg-amber-700 !border-0 !text-white"
-                    />
+                    <Can perm="edit_merchant_management">
+                      <Button
+                        type="button"
+                        title={t("unlock_opening_stock", { ns: "merchant" })}
+                        icon={FiUnlock}
+                        onClick={handleUnlockOpeningStock}
+                        loading={unlockingOpening}
+                        disabled={unlockingOpening}
+                        className="!w-auto !rounded-md !bg-amber-600 hover:!bg-amber-700 !border-0 !text-white"
+                      />
+                    </Can>
                   </div>
                 )}
               </div>
@@ -610,7 +639,7 @@ const MerchantDetail = () => {
                     <FiUser className="text-teal-500 shrink-0" size={18} />
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-slate-900 dark:text-white">{t("login_email", { ns: "admin", defaultValue: "Login email" })}</p>
-                      <p className="text-xs text-slate-400 break-all">{merchant.email}</p>
+                      <p className="text-xs text-slate-400 break-words">{merchant.email}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-3 p-3 bg-slate-50 dark:bg-white/5 rounded-xl">
@@ -624,12 +653,14 @@ const MerchantDetail = () => {
                   </div>
                 </div>
                 <div className="mt-5 pt-5 border-t border-slate-100 dark:border-white/10">
-                  <Button
-                    type="button"
-                    title={t("change_password", { ns: "admin" })}
-                    onClick={() => navigate(`/merchant-management/edit/${id}`)}
-                    className="!rounded-md !bg-slate-100 dark:!bg-white/10 !text-slate-700 dark:!text-white !border-slate-200 dark:!border-white/20 text-sm"
-                  />
+                  <Can perm="edit_merchant_management">
+                    <Button
+                      type="button"
+                      title={t("change_password", { ns: "admin" })}
+                      onClick={() => navigate(`/merchant-management/edit/${id}`)}
+                      className="!rounded-md !bg-slate-100 dark:!bg-white/10 !text-slate-700 dark:!text-white !border-slate-200 dark:!border-white/20 text-sm"
+                    />
+                  </Can>
                 </div>
               </div>
             </div>

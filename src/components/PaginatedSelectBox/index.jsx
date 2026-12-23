@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Loader2, Search, X } from "lucide-react";
+import { t as i18nT } from "i18next";
 
 const SEARCH_DEBOUNCE_MS = 350;
 const MENU_HEIGHT = 280;
@@ -176,7 +177,7 @@ const PaginatedSelectBox = ({
                 <Loader2 size={16} className="animate-spin" /> Loading...
               </div>
             ) : options.length === 0 ? (
-              <p className="py-6 text-center text-sm text-slate-400">No results found.</p>
+              <p className="py-6 text-center text-sm text-slate-400">{i18nT("ui_no_results_found")}</p>
             ) : (
               <>
                 {options.map((opt) => (
@@ -195,7 +196,7 @@ const PaginatedSelectBox = ({
                 ))}
                 {loadingMore && (
                   <div className="flex items-center justify-center gap-2 py-3 text-xs text-slate-400">
-                    <Loader2 size={14} className="animate-spin" /> Loading more...
+                    <Loader2 size={14} className="animate-spin" /> {i18nT("ui_loading_more")}
                   </div>
                 )}
               </>

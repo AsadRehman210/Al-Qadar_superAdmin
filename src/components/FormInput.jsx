@@ -4,7 +4,6 @@ import { IoEyeOutline } from "react-icons/io5";
 import { MdError } from "react-icons/md";
 import { useTranslation } from "react-i18next";
 import { formatCnic } from "global/helper";
-import DOMPurify from "dompurify";
 import IBAN from "iban";
 import { ibanLengths } from "global/constant";
 
@@ -63,11 +62,15 @@ export default function FormInput({
   // existing password already is (which may predate the policy). Login
   // passes this true so it only enforces "not empty", not the pattern.
   skipPasswordStrength = false,
+  // type="number" is integer-only by default. Pass decimal to allow a single
+  // "." and cap the digits after it via decimalPlaces (2 = currency amounts).
+  decimal = false,
+  decimalPlaces = 2,
   value: controlledValue,
   wrapperClass,
 }) {
   const { t, i18n } = useTranslation();
-  const isRTL = i18n.language === "ar";
+  const isRTL = i18n.dir() === "rtl";
   const [inType, setInType] = useState(type);
   const [iban, setIban] = useState("");
   const [ibanError, setIbanError] = useState("");
@@ -179,12 +182,16 @@ export default function FormInput({
 
   // handle input valdations on change
   const handleInput = (e) => {
-    let value = e.target.value.trimStart().replace(/\s\s+/g, " ");
-    if (e.type === "blur") value = value.trim();
-    value = DOMPurify.sanitize(value, {
-      ALLOWED_TAGS: [], // Remove all tags
-      ALLOWED_ATTR: [], // Remove all attributes
-    });
+    // A password is kept exactly as typed (spaces, &, <, > are all part of
+    // it). Other text loses HTML tags but is never entity-encoded: React
+    // already escapes on screen, and encoding would store "A &amp; B".
+    const isPassword = isPasswordField(name);
+    let value = e.target.value;
+    if (!isPassword) {
+      value = value.trimStart().replace(/\s\s+/g, " ");
+      if (e.type === "blur") value = value.trim();
+      value = value.replace(/<\/?[a-z!][^>]*>/gi, "");
+    }
 
     // Convert email to lowercase
     if (name === "email") {
@@ -229,9 +236,23 @@ export default function FormInput({
       return;
     }
 
-    if (type === "number") {
-      value = value.replace(/[^0-9]/g, "");
-      if (value < 0) {
+    // `decimal` inputs render as type="text" so a trailing "." stays while
+    // typing — native type="number" drops it and blocks the fraction digits.
+    if (type === "number" || decimal) {
+      const keepMinus = allowNegative && value.trimStart().startsWith("-");
+      if (decimal) {
+        value = value.replace(/[^0-9.]/g, "");
+        const dotIndex = value.indexOf(".");
+        if (dotIndex !== -1) {
+          const whole = value.slice(0, dotIndex);
+          const frac = value.slice(dotIndex + 1).replace(/\./g, "").slice(0, decimalPlaces);
+          value = frac.length || value.endsWith(".") ? `${whole}.${frac}` : whole;
+        }
+      } else {
+        value = value.replace(/[^0-9]/g, "");
+      }
+      if (keepMinus) value = value ? `-${value}` : "-";
+      if (value !== "" && value !== "-" && Number(value) < 0 && !allowNegative) {
         value = "";
       }
       e.target.value = value;
@@ -413,7 +434,8 @@ export default function FormInput({
           placeholder={placeholder}
           readOnly={readonly}
           disabled={disabled}
-          type={inType === "time" ? "time" : inType}
+          type={inType === "time" ? "time" : decimal ? "text" : inType}
+          inputMode={decimal ? "decimal" : undefined}
           onInput={handleInput}
           onPaste={handlePaste}
           max={max || null}

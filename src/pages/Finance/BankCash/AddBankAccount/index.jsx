@@ -41,7 +41,7 @@ const AddBankAccount = () => {
 
   const existing = useMemo(() => accounts.find((a) => a.id === id), [id, accounts]);
 
-  const [selType, setSelType] = useState(bankAccountTypeOptions[0]);
+  const [selType, setSelType] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
   const { register, handleSubmit, reset, formState: { errors } } = useForm({
@@ -79,6 +79,10 @@ const AddBankAccount = () => {
   }, [id, navigate, t]);
 
   const onSubmit = async (data) => {
+    if (!id && !selType?.id) {
+      toast.error(t("finance:err_select_account_type", "Please select an account type."));
+      return;
+    }
     setSubmitting(true);
     try {
       if (id) {
@@ -123,7 +127,7 @@ const AddBankAccount = () => {
     );
   }
 
-  const isRTL = i18n.language === "ar";
+  const isRTL = i18n.dir() === "rtl";
 
   return (
     <div className="relative min-h-[60vh] overflow-hidden">
@@ -150,7 +154,7 @@ const AddBankAccount = () => {
             <SelectDropdown
               label={t("finance:acct_type")}
               data={bankAccountTypeOptions}
-              selected={selType}
+              selected={selType || {}}
               setSelected={setSelType}
               hideClear
               disabled={!!id}
@@ -158,7 +162,7 @@ const AddBankAccount = () => {
             />
             <FormInput label={t("finance:bank_name")} name="bankName" pattern={/[a-zA-Z0-9\s.'&,-]/} minLength={2} maxLength={100} register={register} errors={errors} />
             <FormInput label={t("finance:iban")} name="accountNumber" pattern={/[A-Za-z0-9]/} minLength={8} maxLength={24} register={register} errors={errors} />
-            <FormInput label={t("finance:opening_balance")} name="openingBalance" type="number" min={0} decimal decimalPlaces={3} maxLength={10} register={register} errors={errors} disabled={!!id} />
+            <FormInput label={t("finance:opening_balance")} name="openingBalance" type="number" min={0} decimal decimalPlaces={2} maxLength={10} register={register} errors={errors} disabled={!!id} />
             <FormInput label={t("finance:currency")} name="currency" pattern={/[A-Za-z]/} minLength={3} maxLength={3} register={register} errors={errors} required disabled />
           </div>
           <div className="flex justify-end gap-3 mt-8 pt-6 border-t border-slate-200 dark:border-white/20">

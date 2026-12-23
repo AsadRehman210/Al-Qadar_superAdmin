@@ -430,7 +430,7 @@ const FinancialReports = () => {
                     type="number"
                     min={0.01}
                     decimal
-                    decimalPlaces={3}
+                    decimalPlaces={2}
                     maxLength={10}
                     required
                     value={budgetForm.budgetAmount}
