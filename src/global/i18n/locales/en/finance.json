@@ -383,5 +383,8 @@
   "err_select_account_type": "Please select an account type.",
   "err_select_entry_type": "Please select an entry type.",
   "expense_account": "Expense account",
-  "revenue_account": "Revenue account"
+  "revenue_account": "Revenue account",
+  "retained_before_period": "Retained earnings — before this period (not yet closed)",
+  "retained_prior_years": "Retained Earnings — Prior Years (not yet closed)",
+  "current_year_earnings": "Current Year Earnings"
 }

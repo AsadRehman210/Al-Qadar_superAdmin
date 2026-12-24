@@ -381,5 +381,8 @@
   "err_select_account_type": "يرجى اختيار نوع الحساب.",
   "err_select_entry_type": "يرجى اختيار نوع القيد.",
   "expense_account": "حساب المصروفات",
-  "revenue_account": "حساب الإيرادات"
+  "revenue_account": "حساب الإيرادات",
+  "retained_before_period": "الأرباح المحتجزة — قبل هذه الفترة (لم تُقفل بعد)",
+  "retained_prior_years": "الأرباح المحتجزة — السنوات السابقة (لم تُقفل بعد)",
+  "current_year_earnings": "أرباح السنة الحالية"
 }
