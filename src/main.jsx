@@ -8,9 +8,11 @@ import i18n from "i18next";
 import { I18nextProvider } from "react-i18next";
 
 import "global/i18n";
+import { keepMinusSignInPlace } from "global/rtlNumbers";
 import "react-toastify/dist/ReactToastify.css";
 import "./index.css";
 
+keepMinusSignInPlace();
 createRoot(document.getElementById("root")).render(
   <Provider store={store}>
     <PersistGate loading={null} persistor={persistor}>
