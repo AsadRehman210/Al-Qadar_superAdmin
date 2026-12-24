@@ -228,5 +228,22 @@
   "set_saving": "Saving...",
   "set_save_financial": "Save Financial Settings",
   "sidebar_finance_year_end": "Year-end Close",
-  "ui_contra_asset": "Contra Asset (e.g. Accumulated Depreciation)"
+  "ui_contra_asset": "Contra Asset (e.g. Accumulated Depreciation)",
+  "lf_heading": "Run the whole platform",
+  "lf_intro": "Set up every Admin and Merchant, and control their access.",
+  "lf_admin_t": "Create an Admin",
+  "lf_admin_d": "A company account with its own data and portal.",
+  "lf_admin_e": "New Admin ready to sign in",
+  "lf_merchant_t": "Add Merchants",
+  "lf_merchant_d": "Each merchant works in their own separate books.",
+  "lf_merchant_e": "Data kept apart per company",
+  "lf_access_t": "Access & expiry",
+  "lf_access_d": "Set how long each portal stays open.",
+  "lf_access_e": "Closes on the expiry date",
+  "lf_roles_t": "Users & roles",
+  "lf_roles_d": "Give your team only the permissions they need.",
+  "lf_roles_e": "Permissions checked on every request",
+  "lf_platform_t": "Platform accounts",
+  "lf_platform_d": "Keep the platform's own income and expenses.",
+  "lf_platform_e": "Separate from company books"
 }

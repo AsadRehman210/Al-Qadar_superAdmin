@@ -1,16 +1,19 @@
 import Button from "components/Button";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { showStatus, loginErp, setStatus } from "store/slices/authSlice";
 import { toast } from "react-toastify";
 import { useForm } from "react-hook-form";
 import FormInput from "components/FormInput";
 import "./Login.css";
+import LoginFlow from "./LoginFlow";
+import loginTracks from "./loginTracks";
 
 const Login = () => {
   const { t } = useTranslation();
+  const tracks = useMemo(() => loginTracks(t), [t]);
   const [loginError, setLoginError] = useState("");
   const status = useSelector(showStatus);
   const dispatch = useDispatch();
@@ -105,15 +108,9 @@ const Login = () => {
         </div>
 
         <div className="login-welcome">
-          <h1>{t("auth_sa_welcome", { defaultValue: "Run the whole platform" })}</h1>
-          <p>
-            {t("auth_sa_welcome_text", { defaultValue: "Create and manage every Admin and Merchant on Al-Qadar from one place, with full oversight and control." })}
-          </p>
-          <ul className="login-features">
-            <li>{t("auth_sa_feature_admins", { defaultValue: "Admin account management" })}</li>
-            <li>{t("auth_sa_feature_merchants", { defaultValue: "Merchant onboarding & billing" })}</li>
-            <li>{t("auth_sa_feature_oversight", { defaultValue: "Platform-wide oversight" })}</li>
-          </ul>
+            <h1>{t("lf_heading")}</h1>
+            <p>{t("lf_intro")}</p>
+            <LoginFlow tracks={tracks} />
         </div>
       </div>
     </div>
