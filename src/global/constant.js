@@ -44,6 +44,13 @@ export const menuSections = [
         href: "/merchant-management",
         icon: Store,
       },
+      {
+        name: "Attendance Machines",
+        nameKey: "sidebar_attendance_machines",
+        href: "/attendance-machines",
+        icon: Users,
+        role: "attendance-device.view",
+      },
     ],
   },
   {
@@ -84,6 +91,7 @@ export const breadcrumbs = [
   { url: "/dashboard", title: "sidebar_dashboard" },
   { url: "/admin-management", title: "sidebar_admins" },
   { url: "/merchant-management", title: "sidebar_merchants" },
+  { url: "/attendance-machines", title: "sidebar_attendance_machines" },
   { url: "/roles", title: "sidebar_roles" },
   { url: "/roles/add", title: "add_role" },
   { url: "/roles/edit", title: "edit_role" },

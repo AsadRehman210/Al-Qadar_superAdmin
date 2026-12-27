@@ -19,6 +19,7 @@ export const alqadar_role_ids = {
   view_dashboard: "dashboard.view",
   ...crud("admin-management"),
   ...crud("merchant-management"),
+  ...crud("attendance-device"),
   // Platform finance (Super Admin's own books)
   ...crud("finance-coa"),
   ...crud("finance-journal"),
@@ -45,6 +46,7 @@ const HREF_VIEW_PERMISSION = {
   "/admin-management": "admin-management.view",
   "/merchant-management": "merchant-management.view",
   "/users": "user.view",
+  "/attendance-machines": "attendance-device.view",
   "/roles": "role.view",
   "/finance/coa": "finance-coa.view",
   "/finance/ledger": "finance-ledger.view",
@@ -81,6 +83,7 @@ export const alqadar_roles = [
   section("Platform", "sidebar_platform", [
     grp("Admins", "sidebar_admins", crudRows("admin-management", "Admin")),
     grp("Merchants", "sidebar_merchants", crudRows("merchant-management", "Merchant")),
+    grp("Attendance Machines", "sidebar_attendance_machines", crudRows("attendance-device", "Attendance Machine")),
   ]),
   section("Finance Management", "sidebar_finance_management", [
     grp("Chart of Accounts", "sidebar_finance_coa", crudRows("finance-coa", "Chart of Accounts")),
