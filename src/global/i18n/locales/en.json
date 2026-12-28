@@ -290,5 +290,9 @@
   "lf_roles_e": "Permissions checked on every request",
   "lf_platform_t": "Platform accounts",
   "lf_platform_d": "Keep the platform's own income and expenses.",
-  "lf_platform_e": "Separate from company books"
+  "lf_platform_e": "Separate from company books",
+  "user_unlocked": "User unlocked. They can sign in now.",
+  "unlock_user": "Unlock user",
+  "login_locked": "Login locked",
+  "locked_until": "until"
 }

@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { useDispatch, useSelector } from "react-redux";
-import { AiOutlineEdit, AiOutlineEye, AiOutlineDelete } from "react-icons/ai";
+import { AiOutlineEdit, AiOutlineEye, AiOutlineDelete, AiOutlineUnlock } from "react-icons/ai";
 import Pagination from "components/Pagination";
 import { FaAngleLeft, FaAngleRight } from "react-icons/fa6";
 import { toast } from "react-toastify";
@@ -15,7 +15,7 @@ import { tableRows, userRoleStatusOptions } from "global/constant";
 import { checkRoleAuth } from "global/helper";
 import { alqadar_role_ids } from "global/alqadarRoles";
 import { showUserData } from "store/slices/uniqueSlice";
-import { deleteUser, setUserStatus } from "store/slices/userSlice";
+import { deleteUser, setUserStatus, unlockUser } from "store/slices/userSlice";
 
 const { edit_user, delete_user, view_user } = alqadar_role_ids;
 
@@ -53,6 +53,15 @@ const UsersTable = ({ data, loading, page = 1, setPage, selRows, setSelRows, tot
       setDeleting(false);
       setTarget(null);
       popup.current?.closeModal();
+    }
+  };
+
+  const unlock = async (row) => {
+    try {
+      await dispatch(unlockUser(row.id)).unwrap();
+      toast.success(t("user_unlocked"));
+    } catch (e) {
+      toast.error(e || t("something_went_wrong"));
     }
   };
 
@@ -103,6 +112,11 @@ const UsersTable = ({ data, loading, page = 1, setPage, selRows, setSelRows, tot
                       viewOnly={!canEdit}
                       loading={statusLoadingId === row.id}
                     />
+                    {row.isLocked && (
+                      <span className="mt-1 inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-300">
+                        {t("login_locked")}
+                      </span>
+                    )}
                   </td>
                   <td className="px-4 py-4 align-middle pr-6">
                     <div className="flex items-center gap-3">
@@ -113,6 +127,15 @@ const UsersTable = ({ data, loading, page = 1, setPage, selRows, setSelRows, tot
                           title={t("view")}
                         >
                           <AiOutlineEye className="h-4 w-4" />
+                        </button>
+                      )}
+                      {canEdit && row.isLocked && (
+                        <button
+                          onClick={() => unlock(row)}
+                          className="text-red-500 hover:text-teal-600 transition-colors"
+                          title={t("unlock_user")}
+                        >
+                          <AiOutlineUnlock className="h-4 w-4" />
                         </button>
                       )}
                       {canEdit && (
