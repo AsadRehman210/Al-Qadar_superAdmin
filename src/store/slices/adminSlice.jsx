@@ -62,8 +62,8 @@ export const updateAdminErp = createAsyncThunk(
 
 export const activateAdminErp = createAsyncThunk(
   "admin/activate",
-  async (id, { rejectWithValue }) => {
-    const response = await erpPatch(`${erpUrls.admins}/${id}/activate`, {});
+  async ({ id, reason }, { rejectWithValue }) => {
+    const response = await erpPatch(`${erpUrls.admins}/${id}/activate`, { reason });
     if (!response?.success) return rejectWithValue(response?.message);
     return response.result;
   },
@@ -71,8 +71,8 @@ export const activateAdminErp = createAsyncThunk(
 
 export const deactivateAdminErp = createAsyncThunk(
   "admin/deactivate",
-  async (id, { rejectWithValue }) => {
-    const response = await erpPatch(`${erpUrls.admins}/${id}/deactivate`, {});
+  async ({ id, reason }, { rejectWithValue }) => {
+    const response = await erpPatch(`${erpUrls.admins}/${id}/deactivate`, { reason });
     if (!response?.success) return rejectWithValue(response?.message);
     return response.result;
   },
@@ -80,8 +80,8 @@ export const deactivateAdminErp = createAsyncThunk(
 
 export const unlockAdminErp = createAsyncThunk(
   "admin/unlock",
-  async (id, { rejectWithValue }) => {
-    const response = await erpPatch(`${erpUrls.admins}/${id}/unlock`, {});
+  async ({ id, reason }, { rejectWithValue }) => {
+    const response = await erpPatch(`${erpUrls.admins}/${id}/unlock`, { reason });
     if (!response?.success) return rejectWithValue(response?.message);
     return response.result;
   },
@@ -89,8 +89,8 @@ export const unlockAdminErp = createAsyncThunk(
 
 export const unlockOpeningStockAdminErp = createAsyncThunk(
   "admin/unlockOpeningStock",
-  async (id, { rejectWithValue }) => {
-    const response = await erpPatch(`${erpUrls.admins}/${id}/unlock-opening-stock`, {});
+  async ({ id, reason }, { rejectWithValue }) => {
+    const response = await erpPatch(`${erpUrls.admins}/${id}/unlock-opening-stock`, { reason });
     if (!response?.success) return rejectWithValue(response?.message);
     return response.result;
   },

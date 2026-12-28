@@ -68,8 +68,8 @@ export const updateMerchantErp = createAsyncThunk(
 
 export const activateMerchantErp = createAsyncThunk(
   "merchant/activate",
-  async (id, { rejectWithValue }) => {
-    const response = await erpPatch(`${erpUrls.merchants}/${id}/activate`, {});
+  async ({ id, reason }, { rejectWithValue }) => {
+    const response = await erpPatch(`${erpUrls.merchants}/${id}/activate`, { reason });
     if (!response?.success) return rejectWithValue(response?.message);
     return response.result;
   },
@@ -77,8 +77,8 @@ export const activateMerchantErp = createAsyncThunk(
 
 export const deactivateMerchantErp = createAsyncThunk(
   "merchant/deactivate",
-  async (id, { rejectWithValue }) => {
-    const response = await erpPatch(`${erpUrls.merchants}/${id}/deactivate`, {});
+  async ({ id, reason }, { rejectWithValue }) => {
+    const response = await erpPatch(`${erpUrls.merchants}/${id}/deactivate`, { reason });
     if (!response?.success) return rejectWithValue(response?.message);
     return response.result;
   },
@@ -86,8 +86,8 @@ export const deactivateMerchantErp = createAsyncThunk(
 
 export const unlockMerchantErp = createAsyncThunk(
   "merchant/unlock",
-  async (id, { rejectWithValue }) => {
-    const response = await erpPatch(`${erpUrls.merchants}/${id}/unlock`, {});
+  async ({ id, reason }, { rejectWithValue }) => {
+    const response = await erpPatch(`${erpUrls.merchants}/${id}/unlock`, { reason });
     if (!response?.success) return rejectWithValue(response?.message);
     return response.result;
   },
@@ -95,8 +95,8 @@ export const unlockMerchantErp = createAsyncThunk(
 
 export const unlockOpeningStockMerchantErp = createAsyncThunk(
   "merchant/unlockOpeningStock",
-  async (id, { rejectWithValue }) => {
-    const response = await erpPatch(`${erpUrls.merchants}/${id}/unlock-opening-stock`, {});
+  async ({ id, reason }, { rejectWithValue }) => {
+    const response = await erpPatch(`${erpUrls.merchants}/${id}/unlock-opening-stock`, { reason });
     if (!response?.success) return rejectWithValue(response?.message);
     return response.result;
   },

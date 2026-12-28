@@ -1,3 +1,4 @@
+import { askReason } from "global/askReason";
 import { localTodayIso } from "global/today";
 import { useCallback, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -210,6 +211,13 @@ const AddMerchant = () => {
     setSubmitting(true);
     try {
       if (isEdit) {
+        // Ask before saving anything, so cancelling leaves the account as it was.
+        const newStatusId = selStatus?.id?.toLowerCase();
+        const statusChanged = Boolean(newStatusId) && newStatusId !== existing?.status;
+        const reason = statusChanged
+          ? await askReason(t, t(newStatusId === "active" ? "merchant:history_reason_activate" : "merchant:history_reason_deactivate"))
+          : null;
+        if (statusChanged && !reason) return;
         const payload = accountPayloadWithLogo({
           name: data.name,
           phone: data.phone,
@@ -224,10 +232,9 @@ const AddMerchant = () => {
         }, data.logo instanceof File ? data.logo : undefined);
         await dispatch(updateMerchantErp({ id, data: payload })).unwrap();
 
-        const newStatusId = selStatus?.id?.toLowerCase();
-        if (newStatusId && newStatusId !== existing?.status) {
-          if (newStatusId === "active") await dispatch(activateMerchantErp(id)).unwrap();
-          else await dispatch(deactivateMerchantErp(id)).unwrap();
+        if (statusChanged) {
+          if (newStatusId === "active") await dispatch(activateMerchantErp({ id, reason })).unwrap();
+          else await dispatch(deactivateMerchantErp({ id, reason })).unwrap();
         }
 
         const newAdminId = selAdminId || null;

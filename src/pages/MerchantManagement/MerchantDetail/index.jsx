@@ -1,5 +1,8 @@
-﻿import { localTodayIso } from "global/today";
-import { useEffect, useMemo, useRef, useState } from "react";
+﻿import AccountHistory, { Paged } from "components/AccountHistory";
+import { askReason } from "global/askReason";
+import { erpUrls } from "global/config";
+import { localTodayIso } from "global/today";
+import { useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate, useParams, Link } from "react-router";
 import { useTranslation } from "react-i18next";
@@ -8,11 +11,10 @@ import {
   FiArrowLeft, FiArrowRight, FiEdit2, FiPower,
   FiUser, FiCreditCard, FiSettings,
   FiAlertCircle, FiPlus, FiX,
-  FiLink, FiExternalLink, FiLock, FiUnlock,
+  FiLink, FiExternalLink, FiClock, FiLock, FiUnlock,
 } from "react-icons/fi";
 import { toast } from "react-toastify";
 import Button from "components/Button";
-import ActionPopup from "components/ActionPopup";
 import FormInput from "components/FormInput";
 import SelectDropdown from "components/SelectDropdown";
 import { billingPaymentMethodOptions } from "global/constant";
@@ -325,16 +327,16 @@ const MerchantDetail = () => {
 
   // Deactivating locks the merchant out of their portal, so ask first (same
   // confirm the Merchants list uses) instead of acting on a single click.
-  const togglePopup = useRef();
   const handleToggleStatus = async () => {
-    togglePopup.current?.closeModal();
     setToggling(true);
     try {
+      const reason = await askReason(t, t(merchant.status === "active" ? "merchant:history_reason_deactivate" : "merchant:history_reason_activate"));
+      if (!reason) return;
       if (merchant.status === "active") {
-        await dispatch(deactivateMerchantErp(id)).unwrap();
+        await dispatch(deactivateMerchantErp({ id, reason })).unwrap();
         toast.success(t("deactivate_success"));
       } else {
-        await dispatch(activateMerchantErp(id)).unwrap();
+        await dispatch(activateMerchantErp({ id, reason })).unwrap();
         toast.success(t("activate_success"));
       }
     } catch (err) {
@@ -347,7 +349,9 @@ const MerchantDetail = () => {
   const handleUnlock = async () => {
     setUnlocking(true);
     try {
-      await dispatch(unlockMerchantErp(id)).unwrap();
+      const reason = await askReason(t, t("merchant:history_reason_unlock"));
+      if (!reason) return;
+      await dispatch(unlockMerchantErp({ id, reason })).unwrap();
       toast.success(t("account_unlocked", { defaultValue: "Account unlocked successfully." }));
     } catch (err) {
       toast.error(err || t("save_failed", { defaultValue: "Something went wrong." }));
@@ -359,7 +363,9 @@ const MerchantDetail = () => {
   const handleUnlockOpeningStock = async () => {
     setUnlockingOpening(true);
     try {
-      await dispatch(unlockOpeningStockMerchantErp(id)).unwrap();
+      const reason = await askReason(t, t("merchant:history_reason_stock"));
+      if (!reason) return;
+      await dispatch(unlockOpeningStockMerchantErp({ id, reason })).unwrap();
       toast.success(t("opening_stock_unlocked", { ns: "merchant" }));
     } catch (err) {
       toast.error(err || t("save_failed", { defaultValue: "Something went wrong." }));
@@ -418,7 +424,7 @@ const MerchantDetail = () => {
               type="button"
               title={merchant.status === "active" ? t("deactivate") : t("activate")}
               icon={FiPower}
-              onClick={() => togglePopup.current?.openModal(merchant)}
+              onClick={handleToggleStatus}
               loading={toggling}
               disabled={toggling}
               className={`!rounded-md !border ${merchant.status === "active" ? "!bg-white dark:!bg-white/10 !text-red-600 dark:!text-red-400 !border-red-200 dark:!border-red-500/30" : "!bg-white dark:!bg-white/10 !text-emerald-600 dark:!text-emerald-400 !border-emerald-200 dark:!border-emerald-500/30"}`}
@@ -443,6 +449,7 @@ const MerchantDetail = () => {
           <Tab className={tabCls}><FiUser size={14} />{t("tab_overview")}</Tab>
           <Tab className={tabCls}><FiCreditCard size={14} />{t("tab_payments")}</Tab>
           <Tab className={tabCls}><FiSettings size={14} />{t("tab_account")}</Tab>
+          <Tab className={tabCls}><FiClock size={14} />{t("merchant:tab_history")}</Tab>
         </TabList>
 
         <TabPanels>
@@ -549,6 +556,8 @@ const MerchantDetail = () => {
                   <p className="text-sm">{t("no_payments", { defaultValue: "No payments recorded yet" })}</p>
                 </div>
               ) : (
+                <Paged items={payments}>
+                {(visible) => (
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
@@ -562,7 +571,7 @@ const MerchantDetail = () => {
                       </tr>
                     </thead>
                     <tbody>
-                      {payments.map((p) => (
+                      {visible.map((p) => (
                         <tr key={p.id} className="border-b border-slate-50 dark:border-white/5 hover:bg-slate-50 dark:hover:bg-white/5">
                           <td className="px-6 py-3 text-slate-600 dark:text-white/70">{p.periodStart ? String(p.periodStart).slice(0, 10) : "—"}</td>
                           <td className="px-4 py-3 text-slate-600 dark:text-white/70">{p.periodEnd ? String(p.periodEnd).slice(0, 10) : "—"}</td>
@@ -575,6 +584,8 @@ const MerchantDetail = () => {
                     </tbody>
                   </table>
                 </div>
+                )}
+                </Paged>
               )}
             </div>
           </TabPanel>
@@ -665,21 +676,12 @@ const MerchantDetail = () => {
               </div>
             </div>
           </TabPanel>
+          <TabPanel>
+            <AccountHistory baseUrl={erpUrls.merchants} account={merchant} />
+          </TabPanel>
         </TabPanels>
       </TabGroup>
 
-      <ActionPopup
-        ref={togglePopup}
-        title={merchant.status === "active" ? t("deactivate_merchant", { defaultValue: "Deactivate Merchant" }) : t("activate_merchant", { defaultValue: "Activate Merchant" })}
-        description={
-          merchant.status === "active"
-            ? t("confirm_deactivate", { defaultValue: "This merchant will lose access to their portal. Continue?" })
-            : t("confirm_activate", { defaultValue: "This merchant will regain access to their portal. Continue?" })
-        }
-        confirm={t("yes", { ns: "translation" })}
-        cancel={t("cancel", { ns: "translation" })}
-        onClick={handleToggleStatus}
-      />
     </div>
   );
 };

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { askReason } from "global/askReason";
 import { useDispatch } from "react-redux";
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
@@ -9,7 +9,6 @@ import { FaAngleLeft, FaAngleRight } from "react-icons/fa6";
 import { toast } from "react-toastify";
 import SelectDropdown from "components/SelectDropdown";
 import TableState from "components/TableState";
-import ActionPopup from "components/ActionPopup";
 import Table from "components/Table";
 import { rows } from "global/constant";
 import { activateAdminErp, deactivateAdminErp } from "store/slices/adminSlice";
@@ -21,33 +20,29 @@ const AdminsTable = ({ data, loading, page = 1, setPage, selRows, setSelRows, to
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const list = data || [];
-  const popup = useRef();
-  const [target, setTarget] = useState(null);
   const fmt = (n) => (parseFloat(n) || 0).toLocaleString();
 
   const handlePageClick = (event) => setPage?.(event.selected + 1);
 
   const openToggle = (row) => {
-    setTarget(row);
-    popup.current?.openModal(row);
+    confirmToggle(row);
   };
 
-  const confirmToggle = async () => {
-    if (!target) return;
+  const confirmToggle = async (target) => {
+    const reason = await askReason(t, t(target.status === "active" ? "merchant:history_reason_deactivate" : "merchant:history_reason_activate"));
+    if (!reason) return;
     try {
       if (target.status === "active") {
-        await dispatch(deactivateAdminErp(target.id)).unwrap();
+        await dispatch(deactivateAdminErp({ id: target.id, reason })).unwrap();
         toast.success(t("admin:deactivate_success", { defaultValue: "Admin deactivated." }));
       } else {
-        await dispatch(activateAdminErp(target.id)).unwrap();
+        await dispatch(activateAdminErp({ id: target.id, reason })).unwrap();
         toast.success(t("admin:activate_success", { defaultValue: "Admin activated." }));
       }
       onStatusChanged?.();
     } catch (err) {
       toast.error(err || t("admin:save_failed", { defaultValue: "Something went wrong." }));
     }
-    popup.current?.closeModal();
-    setTarget(null);
   };
 
   return (
@@ -150,14 +145,6 @@ const AdminsTable = ({ data, loading, page = 1, setPage, selRows, setSelRows, to
         </div>
       </div>
 
-      <ActionPopup
-        ref={popup}
-        title={target?.status === "active" ? t("admin:deactivate_admin", { defaultValue: "Deactivate Admin" }) : t("admin:activate_admin", { defaultValue: "Activate Admin" })}
-        description={target?.status === "active" ? t("admin:confirm_deactivate", { defaultValue: "This admin will lose access to their portal. Continue?" }) : t("admin:confirm_activate", { defaultValue: "This admin will regain access to their portal. Continue?" })}
-        confirm={t("yes")}
-        cancel={t("cancel")}
-        onClick={confirmToggle}
-      />
     </>
   );
 };
