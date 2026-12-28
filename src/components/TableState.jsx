@@ -1,12 +1,9 @@
 import { FaSpinner } from "react-icons/fa";
-import { useTranslation } from "react-i18next";
-import NoData from "assets/svgs/no_data.svg"; // Update with your actual path
-import NoDataAR from "assets/svgs/no_data_ar.svg";
-import { t as i18nT } from "i18next";
+import EmptyResult from "./EmptyResult";
 
-const TableState = ({ loading, data, colSpan, children }) => {
-  const { i18n } = useTranslation();
-  const isArabic = i18n.dir() === "rtl";
+// Empty state: every prop of EmptyResult can be passed as emptyTitle,
+// emptyDescription, emptyIcon, emptyAction, filtered, onClearFilters.
+const TableState = ({ loading, data, colSpan, children, emptyTitle, emptyDescription, emptyIcon, emptyAction, filtered, onClearFilters }) => {
   if (loading) {
     return (
       <tr>
@@ -22,13 +19,15 @@ const TableState = ({ loading, data, colSpan, children }) => {
   if (!data || data.length === 0) {
     return (
       <tr>
-        <td
-          colSpan={colSpan}
-          className="pt-4 text-center text-black text-sm font-semibold whitespace-nowrap"
-        >
-          <div className="flex justify-center mt-6">
-            <img src={isArabic ? NoDataAR : NoData} alt={i18nT("ui_no_data")} />
-          </div>
+        <td colSpan={colSpan}>
+          <EmptyResult
+            title={emptyTitle}
+            description={emptyDescription}
+            icon={emptyIcon}
+            action={emptyAction}
+            filtered={filtered}
+            onClearFilters={onClearFilters}
+          />
         </td>
       </tr>
     );

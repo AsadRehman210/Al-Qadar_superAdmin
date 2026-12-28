@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { publishListFilters } from "./listFilterStore";
 
 const storageKey = (moduleKey) => `list-filters:${moduleKey}`;
 
@@ -98,6 +99,18 @@ export const useListFilters = (moduleKey, defaults) => {
     }
     setFiltersState(defaultsRef.current);
   };
+
+  // True when any filter (other than paging) differs from the module's defaults.
+  const isFiltered = Object.keys({ ...defaultsRef.current, ...filters }).some(
+    (k) =>
+      !["page", "limitId", "limit", "pageSize", "viewMode", "tab", "activeTab"].includes(k) &&
+      (filters[k] ?? "") !== (defaultsRef.current?.[k] ?? "") &&
+      !(filters[k] === null && !defaultsRef.current?.[k]),
+  );
+
+  const resetRef = useRef(resetFilters);
+  resetRef.current = resetFilters;
+  useEffect(() => publishListFilters({ isFiltered, reset: () => resetRef.current() }), [isFiltered]);
 
   return [filters, setFilters, resetFilters];
 };
